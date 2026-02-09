@@ -1,0 +1,10 @@
+^C:\USERS\RNGKI\SNIFFER\CMAKEFILES\7C0CB3E01D97F738E62CB841C742DDF9\GENERATE.STAMP.RULE
+setlocal
+C:\Users\rngki\.pico-sdk\cmake\v3.31.5\bin\cmake.exe -SC:/Users/rngki/sniffer -BC:/Users/rngki/sniffer --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/rngki/sniffer/sniffer.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
