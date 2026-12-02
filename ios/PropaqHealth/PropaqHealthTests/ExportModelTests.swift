@@ -6,8 +6,12 @@ import XCTest
 /// two drift apart, so these tests check the real wire format.
 final class ExportModelTests: XCTestCase {
     private func fixture() throws -> Data {
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "sample_export", withExtension: "json"))
-        return try Data(contentsOf: url)
+        if let url = Bundle(for: Self.self).url(forResource: "sample_export", withExtension: "json") {
+            return try Data(contentsOf: url)
+        }
+        // outside the Xcode test bundle (e.g. the Linux check): next to this file
+        let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        return try Data(contentsOf: here.appendingPathComponent("sample_export.json"))
     }
 
     private func date(_ s: String) -> Date { RFC3339.parse(s)! }

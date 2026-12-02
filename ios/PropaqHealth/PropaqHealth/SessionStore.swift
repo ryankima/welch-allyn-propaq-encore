@@ -88,7 +88,7 @@ final class SessionStore {
     func ingest(data: Data, plan: ImportPlan) -> IngestResult {
         if let p = plan.patient { index.patients[p.id] = p.name }
         let existing = index.sessions.firstIndex { $0.id == plan.session }
-        if let existing, rawExport(plan.session) == data {
+        if existing != nil, rawExport(plan.session) == data {
             persist()   // patient names may have changed
             return .unchanged
         }

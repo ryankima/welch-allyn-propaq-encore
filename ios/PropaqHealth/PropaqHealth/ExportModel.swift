@@ -73,6 +73,7 @@ struct PropaqExport: Decodable {
 
     struct Metadata: Decodable {
         var syncVersion: Int?
+        enum CodingKeys: String, CodingKey { case syncVersion = "sync_version" }
     }
 
     struct Sample: Decodable {
@@ -82,6 +83,7 @@ struct PropaqExport: Decodable {
         var start: String
         var end: String
         var syncIdentifier: String
+        enum CodingKeys: String, CodingKey { case type, unit, value, start, end, syncIdentifier = "sync_identifier" }
     }
 
     struct Component: Decodable {
@@ -98,6 +100,10 @@ struct PropaqExport: Decodable {
         var meanMmHg: Double?
         var pulse: Double?
         var objects: [Component]
+        enum CodingKeys: String, CodingKey {
+            case type, start, end, pulse, objects
+            case syncIdentifier = "sync_identifier", meanMmHg = "mean_mmHg"
+        }
     }
 
     var format: String
@@ -109,9 +115,15 @@ struct PropaqExport: Decodable {
     var samples: [Sample]?
     var correlations: [Correlation]?
 
+    // Explicit keys, not .convertFromSnakeCase: that strategy turns "mean_mmHg" into
+    // "meanMmhg", which silently never matches.
+    enum CodingKeys: String, CodingKey {
+        case format, session, patient, metadata, samples, correlations
+        case sourceDevice = "source_device"
+    }
+
     static func decode(_ data: Data) throws -> PropaqExport {
         let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase   // sync_identifier, mean_mmHg -> meanMmHg, ...
         let export: PropaqExport
         do {
             export = try decoder.decode(PropaqExport.self, from: data)
