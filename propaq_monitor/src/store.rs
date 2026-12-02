@@ -23,7 +23,24 @@ pub fn base_dir() -> PathBuf {
     dirs::document_dir().unwrap_or_else(|| PathBuf::from(".")).join("PropaqMonitor")
 }
 
+/// Where Health exports go for the iPhone app (ios/PropaqHealth) to pick up.
+///
+/// 1. `PROPAQ_OUTBOX` if set.
+/// 2. iCloud Drive, if this machine has it: `PropaqMonitor/health_outbox` inside
+///    `%USERPROFILE%\iCloudDrive` (iCloud for Windows) or
+///    `~/Library/Mobile Documents/com~apple~CloudDocs` (macOS).
+/// 3. `Documents/PropaqMonitor/health_outbox`.
 pub fn outbox_dir() -> PathBuf {
+    if let Some(p) = std::env::var_os("PROPAQ_OUTBOX").filter(|p| !p.is_empty()) {
+        return PathBuf::from(p);
+    }
+    if let Some(home) = dirs::home_dir() {
+        for icloud in [home.join("iCloudDrive"), home.join("Library/Mobile Documents/com~apple~CloudDocs")] {
+            if icloud.is_dir() {
+                return icloud.join("PropaqMonitor").join("health_outbox");
+            }
+        }
+    }
     base_dir().join("health_outbox")
 }
 

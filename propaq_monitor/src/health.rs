@@ -146,10 +146,8 @@ pub fn build(dir: &Path) -> Value {
 mod tests {
     use super::*;
 
-    #[test]
-    fn export_from_files() {
-        let dir = std::env::temp_dir().join(format!("pm_health_test_{}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap();
+    fn write_test_session(dir: &Path) {
+        fs::create_dir_all(dir).unwrap();
         fs::write(
             dir.join("numerics.jsonl"),
             r#"{"t":1.0,"wall":"2026-12-01T22:03:10-08:00","items":[[1,220,62],[14,220,96],[2,128,0]]}
@@ -165,6 +163,12 @@ mod tests {
 "#,
         )
         .unwrap();
+    }
+
+    #[test]
+    fn export_from_files() {
+        let dir = std::env::temp_dir().join(format!("pm_health_test_{}", std::process::id()));
+        write_test_session(&dir);
         let doc = build(&dir);
         let s = doc["samples"].as_array().unwrap();
         assert_eq!(s.len(), 3); // HR 22:03, SpO2 22:03, HR 22:04
@@ -178,5 +182,27 @@ mod tests {
         assert_eq!(sync_id("a|b"), sync_id("a|b"));
         assert_ne!(sync_id("a|b"), sync_id("a|c"));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The iOS app's unit tests decode this same file, so a format change here
+    /// fails until the fixture is regenerated (UPDATE_IOS_FIXTURE=1 cargo test)
+    /// and the iOS tests are re-run on the Mac.
+    #[test]
+    fn ios_fixture_matches_exporter() {
+        let root = std::env::temp_dir().join(format!("pm_fixture_{}", std::process::id()));
+        let dir = root.join("2026-12-01_22-03-00");
+        write_test_session(&dir);
+        let doc = build(&dir);
+        let _ = fs::remove_dir_all(&root);
+
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../ios/PropaqHealth/PropaqHealthTests/sample_export.json");
+        if std::env::var_os("UPDATE_IOS_FIXTURE").is_some() {
+            let mut bytes = serde_json::to_vec_pretty(&doc).unwrap();
+            bytes.push(b'\n');
+            fs::write(&fixture, bytes).unwrap();
+        }
+        let on_disk: Value = serde_json::from_slice(&fs::read(&fixture).expect("iOS fixture missing")).unwrap();
+        assert_eq!(on_disk, doc, "iOS fixture is stale: run UPDATE_IOS_FIXTURE=1 cargo test");
     }
 }

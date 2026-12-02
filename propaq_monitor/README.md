@@ -45,7 +45,7 @@ is shown. Every new NIBP result is added to the session history.
 * `numerics.jsonl`: every group-4 report, `{"t","wall","items":[[code,status,value],..]}`
 * `nibp.jsonl`: one line per NIBP result
 * `events.csv`, `meta.json`
-* `healthkit.json`: written when recording stops, and copied to `Documents\PropaqMonitor\health_outbox\`
+* `healthkit.json`: written when recording stops, and copied to the Health outbox (see below)
 
 ## Apple Health
 
@@ -65,10 +65,10 @@ Limits on Apple's side: **HealthKit has no public way for third-party apps to wr
 waveforms** (`HKElectrocardiogram` is read-only), and pleth/cuff waveforms have no HealthKit type.
 Those stay in the session files. HR, SpO2 and BP all go into Health.
 
-Planned path to automatic linking: a small iOS companion app (Swift + HealthKit) that picks up
-new files from `health_outbox`, either from iCloud Drive (point the outbox at the iCloud Drive
-folder on this PC) or from a LAN endpoint this app serves. It saves them with the sync IDs above.
-Apple only allows HealthKit writes from an app on the iPhone itself, so some companion app is unavoidable.
+The iPhone side is [../ios/PropaqHealth](../ios/PropaqHealth). Apple only allows HealthKit writes from an app on the
+iPhone itself. That app reads the outbox and saves the readings with the sync IDs above.
+The outbox goes to iCloud Drive automatically when it is installed (`%USERPROFILE%\iCloudDrive\PropaqMonitor\health_outbox`).
+Otherwise it goes to `Documents\PropaqMonitor\health_outbox`. Set `PROPAQ_OUTBOX` to choose another folder.
 
 ## Unverified
 

@@ -1,0 +1,50 @@
+# XcodeGen spec. On the Mac:  brew install xcodegen && xcodegen generate
+# then open PropaqHealth.xcodeproj. The .xcodeproj is generated, not committed.
+name: PropaqHealth
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Your Apple team ID (Xcode > Settings > Accounts), or leave empty and pick
+    # the team in the target's Signing & Capabilities tab.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+targets:
+  PropaqHealth:
+    type: application
+    platform: iOS
+    sources:
+      - path: PropaqHealth
+    settings:
+      base:
+        # Must be unique to your Apple account; change "example" to anything of yours.
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.propaqhealth
+        INFOPLIST_FILE: PropaqHealth/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: PropaqHealth/PropaqHealth.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+  PropaqHealthTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PropaqHealthTests
+    dependencies:
+      - target: PropaqHealth
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  PropaqHealth:
+    build:
+      targets:
+        PropaqHealth: all
+        PropaqHealthTests: [test]
+    test:
+      targets:
+        - PropaqHealthTests
