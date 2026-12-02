@@ -1,0 +1,5 @@
+# Build output and caches
+target/
+__pycache__/
+*.pyc
+pico-firmware/x64/

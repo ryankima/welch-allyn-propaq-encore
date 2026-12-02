@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta http-equiv="X-UA-Compatible" content="ie=edge">
+		<title>USB Capture Utility</title>
+		<style>
+			*{box-sizing:border-box;}
+			html,body{height:100%;overflow-y:hidden;overflow-x:auto;}
+			body{scrollbar-face-color: #3f3f3f;scrollbar-highlight-color: #3f3f3f;scrollbar-shadow-color: #3f3f3f;scrollbar-3dlight-color: #3f3f3f;scrollbar-arrow-color: #3f3f3f;scrollbar-track-color: #2c2c2c;scrollbar-darkshadow-color: #3f3f3f;}
+			body,dd,dl,dt,h1,h2,h3,h4,h5,h6,hr,li,ol,p,pre,td,th,ul,span{margin:0;padding:0}
+			body{font-size:14px;font-family: "Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#dadada;background:#212121;}
+			ul li{list-style:none;}
+			a{ text-decoration:none;}
+			a:active,a:hover {outline: 0;}
+			.layout{position: relative;height: 100%}
+			.layout-header{position:absolute;top:0;left:0;right:0;height:68px;width:100%;background:#3a3a3a;}
+			.header{max-width:1116px;margin:0 auto;padding-right:8px;font-size:18px;color:#9da1a6;line-height:68px;}
+			.header-left{margin-left:-6px;}
+			.header-right{float:right;}
+			.header .logo{margin-right:5px;font-size: 22px;color:#01befe;font-weight: bolder;}
+			
+			.layout-main{position:absolute;top:68px;right:0;left:0;bottom:0;width:100%;overflow-y:auto;}
+			.main{position:relative;width:1116px;margin:0 auto;padding:22px 80px;background: #2c2c2c;}
+			.main .mod{margin-bottom:28px;padding-bottom:22px;border-bottom: 1px solid #3f3f3f;}
+			
+			.main h2{margin-bottom:8px;line-height:1;font-size: 18px;color:#10a2d1;font-weight: normal;}
+			.main table{border:0;}
+			.main table tr td,.main table tr th{padding:5px 0;}
+			.main table tr th{width:400px;font-weight: normal;color:#777777;text-align: left;}
+			.main table tr .sub-title {color: #3a86a7;}
+			.siderBar{position:fixed; width:92px;}
+			.siderBar li{height:34px; margin-bottom:1px;background: #353535;line-height:34px;font-size:16px;color:#8d8d8d;text-align: center;}
+			.siderBar li a{display:block;border-left:5px solid #353535;color:#8d8d8d;}
+			
+			.siderBar a.focus{color:#fff;border-left:5px solid #10a2d1; background: #10a2d1;}
+			.siderBar .top{height:39px;position:relative;line-height:1;background:#272727;}
+			.siderBar .top a{height:39px;border-left:5px solid #272727;}
+			.siderBar a:hover{color:#fff;border-left:5px solid #10a2d1}
+			
+			.caret {display: inline-block; position:relative;width: 0;height: 0;margin-left: 2px;vertical-align: middle;border-bottom: 7px dashed #8d8d8d;border-bottom: 7px solid #8d8d8d;border-right: 7px solid transparent;border-left: 7px solid transparent;}
+			.caret-in {display: inline-block;width: 0;height: 0; position:absolute; top:3px;left: -4px;vertical-align: middle;border-bottom: 4px dashed #353535;border-bottom: 4px solid #353535; border-right: 4px solid transparent;border-left: 4px solid transparent;}
+			::-webkit-scrollbar {width: 15px;}
+			::-webkit-scrollbar-track {background-color: #2c2c2c;}
+			::-webkit-scrollbar-thumb {background-color: #3f3f3f;-webkit-border-radius: 10px;border-radius: 10px;}
+			::-webkit-scrollbar-button {background-color: #3f3f3f;}
+			::-webkit-scrollbar-corner {background-color: #3f3f3f;}
+			
+			@media (max-width: 996px){.header-left{margin-left:10px;}
+		</style>
+	</head>
+	<body>
+		<div class="layout">
+			<div class="layout-header">
+				<div class="header">
+					<div class="header-right"><span class="date">2026-11-30 21:17:37</span></div>
+                    <div class="header-left"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAAOCAYAAADkH9gOAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyZpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTM4IDc5LjE1OTgyNCwgMjAxNi8wOS8xNC0wMTowOTowMSAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENDIDIwMTcgKFdpbmRvd3MpIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOjI0OUIyOUFBNzFBRTExRTdCRDMzRkQxNkRDNDVENTc3IiB4bXBNTTpEb2N1bWVudElEPSJ4bXAuZGlkOjI0OUIyOUFCNzFBRTExRTdCRDMzRkQxNkRDNDVENTc3Ij4gPHhtcE1NOkRlcml2ZWRGcm9tIHN0UmVmOmluc3RhbmNlSUQ9InhtcC5paWQ6MjQ5QjI5QTg3MUFFMTFFN0JEMzNGRDE2REM0NUQ1NzciIHN0UmVmOmRvY3VtZW50SUQ9InhtcC5kaWQ6MjQ5QjI5QTk3MUFFMTFFN0JEMzNGRDE2REM0NUQ1NzciLz4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+IDw/eHBhY2tldCBlbmQ9InIiPz6qXsKyAAADx0lEQVR42uyZW0gVURSGx5OmSGQXS8HS1KDILtKNosAsCFKwyAsERSASEUVESKHVQxfCh+hCDxKkQVFRVlQiSD1YlIWQFJV00QrNMssozFJL69/4D62GmTlnzjl6FPrhyzV79lzOXnutWXsXpFX91qBokA+WgzgQrv2rLvAB3AQHwWvNXOo+J8BSEAKegC2g2qL/erABJIERmr02g2JxrN5zB1gGYkCYzbUVIIP2abCGdgbPTQcP2XYXpNC+BtJop/CcrhX8bclgHAiyef46cI52G4igPRZ8tbluIzhOuwgUuum7iGO0B6SD2mAOjnrxCTYXh4JYkMtBmQ8aTfoViwFRmgWugETwzdBXOeeA5p2Uc+9zYAOhXE7kwSR9AjWBF6AAVLnwz27h3GbwihGrq4Nt73kcyWg3G/R0k3Y1S7MMbeF0sLfKD6Bzg32YmP2pHvARdINy/n0QzBSn9APEg16mg+1sV+F+lFHcIdKVUZkiTdWCW2Abj7PBKdF3DhhJ+zrI43Pt9F3YqcJWqb1zAAcySUyuyyBnkDhYZchLtFtApT4bY9jYLQb5l+H7qxmiOtLkAdnCPg9uCAerb/IY8JnHUaJvM79LTjRe2J0DPJBRJmMzaKUcPNyL60INx5PAXNqqaivjN/o5mMKCayUoZZ8QB8+aCVap7wm4zTaXOL/X5PtuVIOY3f4YM13zwE4Pso9KmXWBcrA/lCXSc40owC6CXSLCSx3edwFT/TDQKhwsVeDBfSr86GCpyWC/B/2aAuVglx8drAmnmtmpLLicKI3O/a8ARnC8SXrW9RQ8A1NFmi5xcG9PnFvkZi2pp+j+UAOLxx43/R4NZQfL4uoeeGs4f4GVuN63hAWdL5LXFw7wmMmiroYbP06vjxhKKTpT2GUm52XbElbgraJtIkiwYJTFM5uF7bRIbBF2iMk9wiwC4B3/NtoUm56o1cH4t/jwO/0SwYlc02qsJM0KmToyTaTps+ALHZhusUHiripNNlkf2xVZ+lblHbF8U0XfJ8NEms3Uqz43sWyr1/5uz9YTVWCtNiwprSS3KlXROIP2Y5v3VztlZ3h/5adNHDsrKT+0+zuCZXFVbYgsqyjO4aaKL7tBR8BLL68tp5M1brYkcI2uS60G4rj0U+PzU+vbc5baynZvdIg7TkrRNtlrNCP4sMgWCTa4+iNFZ7lJz2bnUpim1Yuv5cRo86BQkVLRvxgcY7Q52ezoYXW+jxHUbtKni6lYbdgs5KaNVCV/x1Wt7z9heh08v4n3PAneePDuahmYJ8bJkf4IMACgL9KNjrm00AAAAABJRU5ErkJggg==" class="logo"><span>USB Capture Utility</span></div>
+				</div>
+			</div>
+			<div class="layout-main" id="layout-main">
+				<div class="main" id="main">
+
+<div class="mod">
+<h2 id="Info">Info</h2>
+<table>
+<tr><th>Family name:</th><td>USB Capture</td></tr>
+<tr><th>Product name:</th><td>USB Capture HDMI+</td></tr>
+<tr><th>Serial number:</th><td>C204190726285</td></tr>
+<tr><th>Firmware version:</th><td>2.6.8257</td></tr>
+<tr><th>Hardware version:</th><td>C</td></tr>
+<tr><th>Video signal format:</th><td>Unsupported Signal</td></tr>
+<tr><th>Audio signal format:</th><td>Not present</td></tr>
+<tr><th>Core temperature:</th><td>N/A</td></tr>
+<tr><th>Fan speed:</th><td>-</td></tr>
+<tr><th>USB speed:</th><td>USB 3.0</td></tr>
+<tr><th>Max input dimension:</th><td>2048x2228 Pixels</td></tr>
+<tr><th>Max capture dimension:</th><td>2048x2160 Pixels</td></tr>
+</table></div>
+
+<div class="mod">
+<h2 id="Video">Video</h2>
+<table>
+<tr><th class="sub-title">Video - INPUT</th></tr><tr><th>Aspect ratio:</th><td>Set as 3 : 4</td></tr>
+<tr><th>Color format:</th><td>Unknown</td></tr>
+<tr><th>Quantization:</th><td>Unknown</td></tr>
+<tr><th class="sub-title">Video - CAPTURE</th></tr><tr><th>Capture format:</th><td>Not connected</td></tr>
+<tr><th>Aspect ratio:</th><td>Set as 3 : 4</td></tr>
+<tr><th>Crop input:</th><td>0, 0 - 0, 0</td></tr>
+<tr><th>Color format:</th><td>Unknown</td></tr>
+<tr><th>Quantization:</th><td>Unknown</td></tr>
+<tr><th>Saturation:</th><td>Unknown</td></tr>
+<tr><th>Deinterlace:</th><td>Weave</td></tr>
+<tr><th>AR conversion:</th><td>Padding</td></tr>
+<tr><th>Flip:</th><td>False</td></tr>
+<tr><th>Mirror:</th><td>False</td></tr>
+</table></div>
+
+<div class="mod">
+<h2 id="Volume">Volume</h2>
+<table>
+<tr><th class="sub-title">Volume - PLAYBACK</th></tr><tr><th>Headphones:</th><td>-20.00 dB</td></tr>
+<tr><th>HDMI:</th><td>-10.00 dB</td></tr>
+<tr><th>Computer:</th><td>-10.00 dB</td></tr>
+<tr><th class="sub-title">Volume - RECORD</th></tr><tr><th>Microphone:</th><td>37.50 dB</td></tr>
+<tr><th>HDMI:</th><td>0.00 dB</td></tr>
+</table></div>
+
+<div class="mod">
+<h2 id="Input">Input</h2>
+<table>
+<tr><th class="sub-title">Input - VIDEO & AUDIO INPUTS</th></tr><tr><th>Video input:</th><td>HDMI , Auto scan</td></tr>
+<tr><th>Audio input:</th><td>HDMI , Link with video</td></tr>
+<tr><th class="sub-title">Input - Video Signal Status</th></tr><tr><th>Signal status:</th><td>Unsupported</td></tr>
+<tr><th class="sub-title">Input - Audio Signal Status</th></tr><tr><th>Signal status:</th><td>Not present</td></tr>
+<tr><th class="sub-title">Input - Input Specific Status</th></tr><tr><th>Signal status:</th><td>Not present</td></tr>
+</table></div>
+
+<div class="mod">
+<h2 id="HDMI">HDMI</h2>
+<table>
+<tr><th class="sub-title">HDMI - EDID</th></tr><tr><th>Smart EDID:</th><td>Disable</td></tr>
+<tr><th>Keep last:</th><td>Disable</td></tr>
+<tr><th>Add audio:</th><td>Disable</td></tr>
+<tr><th>Limited pixel clock:</th><td>Disable</td></tr>
+<tr><th>Capture device EDID:</th><td style="font-family:'Courier New',monospace,monaco;font-weight:bold;font-size:14px;color:#dadada;">00:   00 FF FF FF FF FF FF 00 34 F7 04 32 15 CD 5B 07<BR>10:   30 1A 01 03 80 30 1B 78 0F EE 95 A3 54 4C 99 26<BR>20:   0F 50 54 FF FF 80 81 00 81 40 81 80 95 00 A9 40<BR>30:   B3 00 D1 00 D1 40 F3 39 80 18 71 38 2D 40 58 2C<BR>40:   45 00 C4 8E 21 00 00 1A 28 3C 80 A0 70 B0 23 40<BR>50:   30 20 36 00 C4 8E 21 00 00 1A 00 00 00 FC 00 55<BR>60:   53 42 20 43 61 70 74 75 72 65 0A 20 00 00 00 FD<BR>70:   00 19 78 0C FF 22 00 0A 20 20 20 20 20 20 01 E1<BR>80:   02 03 4F F1 5E 06 15 02 11 13 04 14 05 20 21 22<BR>90:   1F 10 40 3F 5D 5E 5F 60 61 62 63 64 65 66 67 68<BR>A0:   69 6A 6B 26 0F 7F 07 09 7F 07 83 2F 00 00 6E 03<BR>B0:   0C 00 20 00 B8 40 20 00 80 01 02 03 04 E3 05 03<BR>C0:   00 E7 0E 60 61 65 66 6A 6B E5 0F 00 00 8C 31 04<BR>D0:   74 00 30 F2 70 5A 80 B0 58 8A 00 C4 8E 21 00 00<BR>E0:   1E E2 68 00 A0 A0 40 2E 60 30 20 36 00 C4 8E 21<BR>F0:   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8D<BR></td></tr>
+<tr><th>Loop through device EDID:</th><td>N/A</td></tr>
+<tr><th class="sub-title">HDMI - INFO FRAME</th></tr><tr><th>AVI:</th><td>N/A</td></tr>
+<tr><th>Audio:</th><td>N/A</td></tr>
+<tr><th>SPD:</th><td>N/A</td></tr>
+<tr><th>MS:</th><td>N/A</td></tr>
+<tr><th>VS:</th><td>N/A</td></tr>
+<tr><th>ACP:</th><td>N/A</td></tr>
+<tr><th>ISRC1:</th><td>N/A</td></tr>
+<tr><th>ISRC2:</th><td>N/A</td></tr>
+<tr><th>Gamut:</th><td>N/A</td></tr>
+</table></div>
+
+<div class="mod">
+<h2 id="Advanced">Advanced</h2>
+<table>
+<tr><th>Color format:</th><td>YUY2</td></tr>
+<tr><th>Frame rate:</th><td>60.00 (default), 59.94, 50.00, 30.00, 29.97, 25.00, 15.00</td></tr>
+<tr><th>Resolution:</th><td>640 x 360, 640 x 480, 720 x 480, 720 x 576, 768 x 576, <br>856 x 480, 960 x 540, 1024 x 576, 1024 x 768, 1280 x 720, <br>1280 x 800, 1280 x 960, 1280 x 1024, 1368 x 768, 1440 x 900, <br>1600 x 1200, 1680 x 1050, 1920 x 1080 (default), 1920 x 1200, 2048 x 1080</td></tr>
+<tr><th>Device name:</th><td>Model name</td></tr>
+<tr><th>Status image:</th><td>Default</td></tr>
+</table></div>
+</div>
+</div>
+</div>
+<div class="siderBar" id="siderBar">
+<ul id="nav">
+<li><a href="#Info" class="focus">Info</a></li>
+<li><a href="#Video">Video</a></li>
+<li><a href="#Volume">Volume</a></li>
+<li><a href="#Input">Input</a></li>
+<li><a href="#HDMI">HDMI</a></li>
+<li><a href="#Advanced">Advanced</a></li>
+<li class="top">
+<a href="#main">
+<div class="caret">
+<div class="caret-in"></div>
+</div>
+<p>Top</p>
+</a>
+</li>
+</ul>
+</div>
+		<script>
+			var EventUtil = {
+				addEvent:function(element,type,handler){
+					if(element.addEventListener){
+						element.addEventListener(type,handler,false);
+					}else if(element.attachEvent){
+						element.attachEvent("on"+type,handler);
+					}else{
+						element["on"+type] = handler;
+					}
+				}
+			}
+			
+			var navDoms = document.getElementById("nav").getElementsByTagName("li");
+			function setSiderBar(){				var mainDom = document.getElementById("main"),
+				siderBarDom = document.getElementById("siderBar");
+				var siderBarHeight = siderBarDom.offsetHeight,
+				siderBarLeft = mainDom.offsetLeft + 1116 + 20,
+				siderBarTop = document.body.clientHeight / 2 - siderBarHeight/2 -68,
+				winWidth = document.body.clientWidth;
+				
+				if(siderBarLeft + 92 < winWidth){
+					siderBarDom.style.right = "";
+					siderBarDom.style.left = siderBarLeft + "px";
+				}else{
+					siderBarDom.style.left = "";
+					siderBarDom.style.right = "30px";
+				}
+				
+				if(siderBarTop < 75){
+					siderBarTop = 75;
+				}
+				
+				siderBarDom.style.top = siderBarTop + "px";
+			}
+			
+			window.onload = function(){
+				setSiderBar();
+			}
+			
+			window.onresize = function(){
+				setSiderBar();
+			}
+			
+			for(var i = 0,navLenght = navDoms.length; i < navLenght; i++){
+				EventUtil.addEvent(navDoms[i],"click",function(){
+					for(var j = 0,allNav = navDoms.length; j < allNav; j++){
+						navDoms[j].getElementsByTagName("a")[0].className= "";
+					}
+					if(this.className !== "top"){
+						this.getElementsByTagName("a")[0].className = "focus";
+					}else{
+						navDoms[0].getElementsByTagName("a")[0].className= "focus"; 
+					}
+				});
+			}
+			
+			var layoutMainDom = document.getElementsByClassName("layout-main")[0];
+			var h2Doms = document.getElementsByTagName("h2");
+			EventUtil.addEvent(layoutMainDom,"scroll",function(){
+				var layoutMainScrollTop = this.scrollTop;
+				for(var i = 0,h2Lenght = h2Doms.length; i < h2Lenght; i++){
+					var h2Top = h2Doms[i].offsetTop;
+					var result = h2Top - layoutMainScrollTop;
+					if(result >= 0 && result < 100){
+						for(var j = 0,allNav = navDoms.length; j < allNav; j++){
+							var currentA = navDoms[j].getElementsByTagName("a")[0];
+							if(currentA.href.match(/#{1}([^.]*)/i)[0] == "#"+h2Doms[i].id){
+								currentA.className = "focus";
+							}else{
+								currentA.className= "";
+							}
+						}
+					}
+				}
+			});
+		</script>
+	</body>
+</html>

@@ -1,0 +1,77 @@
+# Propaq Monitor
+
+A native Rust (egui) viewer and recorder for the Propaq Encore AcuityLink serial port.
+The protocol is documented in [../ACUITY_SERIAL_PROTOCOL.md](../ACUITY_SERIAL_PROTOCOL.md).
+
+```powershell
+cargo run --release                                  # GUI
+target\release\propaq_monitor.exe --port COM3       # GUI, connect on start
+target\release\propaq_monitor.exe --probe COM3 15    # headless link check
+target\release\propaq_monitor.exe --probe COM3 60 --record
+```
+
+## What it shows
+
+| channel | signal | rate | units |
+|---|---|---|---|
+| 1 | ECG | ~182 Hz (8 samples/pass) | raw counts (scale not verified yet) |
+| 6 | SpO2 pleth (beat markers shown as ▼) | ~91 Hz | raw 0..255 |
+| 5 | NIBP cuff pressure (bit-14 events shown as ▼) | ~22.7 Hz | mmHg |
+| 2,3,4,7,8 | added automatically if the monitor ever sends data on them | | raw |
+
+The numerics are HR, SpO2 and its pulse, and NIBP sys/dia/mean and pulse. During a measurement the live cuff pressure
+is shown. Every new NIBP result is added to the session history.
+
+## How it stays efficient
+
+* One worker thread owns the serial port. It reads only bytes already buffered
+  (blocking reads can hang on Prolific drivers), decodes, and appends to ring buffers that hold 10 min.
+* The UI holds the lock just long enough to copy the visible window,
+  min/max-decimated to about 2 points per pixel, so drawing cost doesn't grow with sample rate or window length.
+* Timestamps come from the stream sequence counter, not from arrival time. USB jitter
+  doesn't distort the waveforms, and dropped frames show up as gaps (counted in the top bar).
+* The worker sends the g8/05 keepalive every second and re-wakes the monitor automatically
+  if the link goes quiet for 3 s.
+* Redraws are paced by a 30 Hz ticker thread (about 60 fps on screen) only while streaming. Idle uses 0% CPU.
+  Measured: **about 8% of one core, 86 MB RAM** while streaming and plotting. The worker alone uses 0.8%.
+  (`request_repaint_after` repainted continuously, ~1500 fps / 140% CPU, so it is not used.)
+* Release build with thin LTO: one 6 MB exe, no runtime dependencies.
+
+## Recording
+
+**● Record** writes `Documents\PropaqMonitor\sessions\<date_time>\`:
+
+* `wave_chN.bin`: repeated `{f64 LE stream time s, f32 LE value}`, 12 B/sample (ECG ≈ 8 MB/h)
+* `numerics.jsonl`: every group-4 report, `{"t","wall","items":[[code,status,value],..]}`
+* `nibp.jsonl`: one line per NIBP result
+* `events.csv`, `meta.json`
+* `healthkit.json`: written when recording stops, and copied to `Documents\PropaqMonitor\health_outbox\`
+
+## Apple Health
+
+`healthkit.json` is already in HealthKit's vocabulary, so the iOS side has no interpretation to do:
+
+| export | HealthKit type | notes |
+|---|---|---|
+| HR, per-minute median | `HKQuantityTypeIdentifierHeartRate` (count/min) | only live values (status 0xDC) |
+| SpO2, per-minute median | `HKQuantityTypeIdentifierOxygenSaturation` (%, 0..1) | only live values |
+| each NIBP result | `HKCorrelationTypeIdentifierBloodPressure` (systolic + diastolic, mmHg) | mean and pulse included as metadata |
+
+Each object has a deterministic `sync_identifier`. Save it as `HKMetadataKeySyncIdentifier`
+with `HKMetadataKeySyncVersion = 1`, and importing a session twice will update the same samples instead of duplicating them.
+That is what makes automatic syncing safe to retry.
+
+Limits on Apple's side: **HealthKit has no public way for third-party apps to write ECG
+waveforms** (`HKElectrocardiogram` is read-only), and pleth/cuff waveforms have no HealthKit type.
+Those stay in the session files. HR, SpO2 and BP all go into Health.
+
+Planned path to automatic linking: a small iOS companion app (Swift + HealthKit) that picks up
+new files from `health_outbox`, either from iCloud Drive (point the outbox at the iCloud Drive
+folder on this PC) or from a LAN endpoint this app serves. It saves them with the sync IDs above.
+Apple only allows HealthKit writes from an app on the iPhone itself, so some companion app is unavoidable.
+
+## Unverified
+
+* ECG scale and offset (needs a capture with leads attached).
+* The meaning of the cuff bit-14 events and of cuff bit 13.
+* Numeric status bits beyond "0xDC live / 0xC4 repeated / others = no value".

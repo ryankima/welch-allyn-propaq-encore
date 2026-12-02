@@ -1,0 +1,292 @@
+== group 0 perm=WR23 codes 0..35 arrays 0x80..0x81 desc@882D
+  g0 item 00 flags=81[3   ] sec=000000 size=2 var=FFFF min=0 max=0 cb=1377
+  g0 item 01 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g0 item 02 flags=F3[wr23] sec=010000 size=2 var=1200 min=27 max=250 cb=1381
+  g0 item 03 flags=F3[wr23] sec=010000 size=2 var=1202 min=25 max=248 cb=1381
+  g0 item 04 flags=F3[wr23] sec=020000 size=2 var=1204 min=27 max=260 cb=1381
+  g0 item 05 flags=F3[wr23] sec=020000 size=2 var=1206 min=25 max=258 cb=D0AA
+  g0 item 06 flags=F3[wr23] sec=020000 size=2 var=1208 min=12 max=235 cb=1381
+  g0 item 07 flags=F3[wr23] sec=020000 size=2 var=120A min=10 max=233 cb=1381
+  g0 item 08 flags=F3[wr23] sec=020000 size=2 var=120C min=12 max=255 cb=1381
+  g0 item 09 flags=F3[wr23] sec=020000 size=2 var=120E min=10 max=253 cb=1381
+  g0 item 0A flags=F3[wr23] sec=040000 size=2 var=1210 min=322 max=1220 cb=1381
+  g0 item 0B flags=F3[wr23] sec=040000 size=2 var=1212 min=320 max=1218 cb=1381
+  g0 item 0C flags=F3[wr23] sec=080000 size=2 var=1214 min=322 max=1220 cb=1381
+  g0 item 0D flags=F3[wr23] sec=080000 size=2 var=1216 min=320 max=1218 cb=1381
+  g0 item 0E flags=F3[wr23] sec=080000 size=2 var=1218 min=2 max=900 cb=1381
+  g0 item 0F flags=F3[wr23] sec=080000 size=2 var=121A min=0 max=898 cb=1381
+  g0 item 10 flags=F3[wr23] sec=100000 size=2 var=121C min=-28 max=300 cb=1381
+  g0 item 11 flags=F3[wr23] sec=100000 size=2 var=121E min=-30 max=298 cb=1381
+  g0 item 12 flags=F3[wr23] sec=100000 size=2 var=1220 min=-28 max=300 cb=1381
+  g0 item 13 flags=F3[wr23] sec=100000 size=2 var=1222 min=-30 max=298 cb=1381
+  g0 item 14 flags=F3[wr23] sec=100000 size=2 var=1224 min=-28 max=300 cb=1381
+  g0 item 15 flags=F3[wr23] sec=100000 size=2 var=1226 min=-30 max=298 cb=1381
+  g0 item 16 flags=F3[wr23] sec=200000 size=2 var=1228 min=-28 max=300 cb=1381
+  g0 item 17 flags=F3[wr23] sec=200000 size=2 var=122A min=-30 max=298 cb=1381
+  g0 item 18 flags=F3[wr23] sec=200000 size=2 var=122C min=-28 max=300 cb=1381
+  g0 item 19 flags=F3[wr23] sec=200000 size=2 var=122E min=-30 max=298 cb=1381
+  g0 item 1A flags=F3[wr23] sec=200000 size=2 var=1230 min=-28 max=300 cb=1381
+  g0 item 1B flags=F3[wr23] sec=200000 size=2 var=1232 min=-30 max=298 cb=1381
+  g0 item 1C flags=F3[wr23] sec=400000 size=2 var=1234 min=52 max=100 cb=1381
+  g0 item 1D flags=F3[wr23] sec=400000 size=2 var=1236 min=50 max=98 cb=1381
+  g0 item 1E flags=F2[wr23] sec=800001 size=2 var=1238 min=2 max=132 cb=1386
+  g0 item 1F flags=F2[wr23] sec=800001 size=2 var=123A min=0 max=130 cb=1386
+  g0 item 20 flags=F2[wr23] sec=800001 size=2 var=123C min=2 max=50 cb=1386
+  g0 item 21 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g0 item 22 flags=F3[wr23] sec=800101 size=2 var=1240 min=4 max=150 cb=1381
+  g0 item 23 flags=F3[wr23] sec=800101 size=2 var=1242 min=2 max=148 cb=1381
+  g0 item 80 flags=43[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g0 item 81 flags=43[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+== group 1 perm=WR23 codes 0..35 arrays 0x80..0x8A desc@8A1B
+  g1 item 00 flags=81[3   ] sec=000000 size=1 var=FFFF min=0 max=0 cb=139A
+  g1 item 01 flags=F2[wr23] sec=010000 size=1 var=11D3 min=0 max=6 cb=139F
+  g1 item 02 flags=F2[wr23] sec=010000 size=1 var=11D9 min=0 max=2 cb=D55F
+  g1 item 03 flags=F3[wr23] sec=020000 size=1 var=11D6 min=0 max=1 cb=13A9
+  g1 item 04 flags=F2[wr23] sec=020000 size=1 var=1247 min=0 max=7 cb=13AE
+  g1 item 05 flags=F2[wr23] sec=020000 size=1 var=1248 min=0 max=1 cb=13B3
+  g1 item 06 flags=F2[wr23] sec=020000 size=1 var=124E min=0 max=1 cb=13B8
+  g1 item 07 flags=F2[wr23] sec=100000 size=1 var=11D0 min=0 max=6 cb=13BD
+  g1 item 08 flags=F2[wr23] sec=200000 size=1 var=11D1 min=0 max=6 cb=13BD
+  g1 item 09 flags=73[wr2 ] sec=010000 size=1 var=1273 min=0 max=1 cb=13C2
+  g1 item 0A flags=F2[wr23] sec=400000 size=1 var=1266 min=0 max=2 cb=2299
+  g1 item 0B flags=F2[wr23] sec=400000 size=1 var=1267 min=0 max=1 cb=22DC
+  g1 item 0C flags=E0[r23 ] sec=FFFFFF size=1 var=18EA min=0 max=0 cb=0000
+  g1 item 0D flags=E0[r23 ] sec=100000 size=1 var=18F2 min=0 max=0 cb=0000
+  g1 item 0E flags=E0[r23 ] sec=200000 size=1 var=18F3 min=0 max=0 cb=0000
+  g1 item 0F flags=F3[wr23] sec=800001 size=1 var=11D5 min=0 max=2 cb=D89F
+  g1 item 10 flags=F3[wr23] sec=800001 size=1 var=11C7 min=0 max=2 cb=D902
+  g1 item 11 flags=F3[wr23] sec=800001 size=1 var=11D8 min=0 max=2 cb=D961
+  g1 item 12 flags=F3[wr23] sec=800101 size=1 var=11D2 min=0 max=4095 cb=13D6
+  g1 item 13 flags=E0[r23 ] sec=800001 size=1 var=18EB min=0 max=0 cb=0000
+  g1 item 14 flags=F3[wr23] sec=000100 size=1 var=11DD min=0 max=255 cb=13DB
+  g1 item 15 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 16 flags=F3[wr23] sec=000800 size=1 var=11DA min=0 max=6 cb=13E0
+  g1 item 17 flags=F3[wr23] sec=001000 size=1 var=11DB min=0 max=6 cb=13E5
+  g1 item 18 flags=F3[wr23] sec=002000 size=1 var=11DC min=0 max=6 cb=13EA
+  g1 item 19 flags=E1[r23 ] sec=010000 size=1 var=11C6 min=0 max=1 cb=13EF
+  g1 item 1A flags=E1[r23 ] sec=FFFFFF size=1 var=11D7 min=0 max=15 cb=13F4
+  g1 item 1B flags=E0[r23 ] sec=000001 size=1 var=144F min=0 max=0 cb=0000
+  g1 item 1C flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 1D flags=F3[wr23] sec=020000 size=1 var=11D4 min=0 max=1 cb=13F9
+  g1 item 1E flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 1F flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 20 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 21 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 22 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 23 flags=61[r2  ] sec=400000 size=0 var=FFFF min=0 max=0 cb=13FE
+  g1 item 80 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g1 item 81 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+  g1 item 82 flags=63[r2  ] sec=020000 size=2 var=136E min=0 max=4095 cb=1403
+  g1 item 83 flags=63[r2  ] sec=800001 size=2 var=FFFF min=0 max=4095 cb=1408
+  g1 item 84 flags=63[r2  ] sec=800000 size=2 var=147E min=0 max=4095 cb=140D
+  g1 item 85 flags=63[r2  ] sec=800000 size=2 var=145D min=0 max=4095 cb=1412
+  g1 item 86 flags=63[r2  ] sec=800000 size=15 var=1457 min=0 max=4095 cb=1417
+  g1 item 87 flags=63[r2  ] sec=000200 size=6 var=14AF min=0 max=4095 cb=141C
+  g1 item 88 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g1 item 89 flags=63[r2  ] sec=000001 size=2 var=1483 min=0 max=4095 cb=1421
+  g1 item 8A flags=63[r2  ] sec=000001 size=22 var=1464 min=0 max=4095 cb=1426
+== group 2 perm=WR23 codes 0..42 arrays 0x80..0xAE desc@8C7E
+  g2 item 00 flags=81[3   ] sec=000000 size=1 var=FFFF min=0 max=0 cb=1435
+  g2 item 01 flags=73[wr2 ] sec=FFFFFF size=1 var=FFFF min=0 max=-1 cb=143A
+  g2 item 02 flags=52[w2  ] sec=FFFFFF size=1 var=FFFF min=0 max=-1 cb=143F
+  g2 item 03 flags=F2[wr23] sec=FFFFFF size=1 var=1263 min=1 max=8 cb=1444
+  g2 item 04 flags=E0[r23 ] sec=FFFFFF size=1 var=1433 min=0 max=0 cb=0000
+  g2 item 05 flags=E0[r23 ] sec=FFFFFF size=1 var=1372 min=0 max=0 cb=0000
+  g2 item 06 flags=60[r2  ] sec=FFFFFF size=1 var=1346 min=0 max=0 cb=0000
+  g2 item 07 flags=60[r2  ] sec=FFFFFF size=1 var=0C3B min=0 max=0 cb=0000
+  g2 item 08 flags=F3[wr23] sec=FFFFFF size=1 var=6A57 min=0 max=1 cb=1449
+  g2 item 09 flags=60[r2  ] sec=400000 size=1 var=14A2 min=0 max=0 cb=0000
+  g2 item 0A flags=60[r2  ] sec=400000 size=1 var=14A3 min=0 max=0 cb=0000
+  g2 item 0B flags=60[r2  ] sec=400000 size=1 var=14A4 min=0 max=0 cb=0000
+  g2 item 0C flags=60[r2  ] sec=400000 size=1 var=14A5 min=0 max=0 cb=0000
+  g2 item 0D flags=13[w   ] sec=008000 size=1 var=FFFF min=0 max=2 cb=E259
+  g2 item 0E flags=12[w   ] sec=FFFFFF size=1 var=18F5 min=1 max=5 cb=1453
+  g2 item 0F flags=E3[r23 ] sec=FFFFFF size=1 var=18EC min=0 max=0 cb=1458
+  g2 item 10 flags=81[3   ] sec=FFFFFF size=1 var=18ED min=0 max=-1 cb=145D
+  g2 item 11 flags=E0[r23 ] sec=FFFFFF size=1 var=1347 min=0 max=0 cb=0000
+  g2 item 12 flags=73[wr2 ] sec=FFFFFF size=1 var=18EE min=0 max=255 cb=1462
+  g2 item 13 flags=72[wr2 ] sec=FFFFFF size=1 var=18F0 min=0 max=254 cb=1467
+  g2 item 14 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 15 flags=53[w2  ] sec=FFFFFF size=1 var=18FE min=0 max=19 cb=146C
+  g2 item 16 flags=81[3   ] sec=FFFFFF size=0 var=0000 min=0 max=0 cb=1471
+  g2 item 17 flags=E0[r23 ] sec=FFFFFF size=1 var=0C13 min=0 max=0 cb=0000
+  g2 item 18 flags=60[r2  ] sec=FFFFFF size=1 var=0C14 min=0 max=0 cb=0000
+  g2 item 19 flags=60[r2  ] sec=FFFFFF size=1 var=0C26 min=0 max=0 cb=0000
+  g2 item 1A flags=60[r2  ] sec=FFFFFF size=1 var=0C3C min=0 max=0 cb=0000
+  g2 item 1B flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 1C flags=60[r2  ] sec=FFFFFF size=1 var=18FF min=0 max=0 cb=0000
+  g2 item 1D flags=60[r2  ] sec=800101 size=1 var=1435 min=0 max=0 cb=0000
+  g2 item 1E flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 1F flags=32[wr  ] sec=000200 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 20 flags=F3[wr23] sec=FFFFFF size=1 var=6A58 min=1 max=4 cb=1476
+  g2 item 21 flags=73[wr2 ] sec=FFFFFF size=1 var=671A min=0 max=6 cb=147B
+  g2 item 22 flags=60[r2  ] sec=FFFFFF size=1 var=0CFD min=0 max=0 cb=0000
+  g2 item 23 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 24 flags=62[r2  ] sec=FFFFFF size=1 var=6A56 min=0 max=0 cb=1480
+  g2 item 25 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 26 flags=E0[r23 ] sec=FFFFFF size=1 var=1348 min=0 max=255 cb=0000
+  g2 item 27 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 28 flags=E0[r23 ] sec=800001 size=1 var=148E min=0 max=4 cb=0000
+  g2 item 29 flags=F3[wr23] sec=FFFFFF size=1 var=6A5E min=0 max=4095 cb=1485
+  g2 item 2A flags=73[wr2 ] sec=FFFFFF size=1 var=149B min=5 max=30 cb=148A
+  g2 item 80 flags=43[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g2 item 81 flags=43[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+  g2 item 82 flags=73[wr2 ] sec=FFFFFF size=0 var=FFFF min=0 max=-1 cb=148F
+  g2 item 83 flags=63[r2  ] sec=FFFFFF size=3 var=0C00 min=0 max=0 cb=1494
+  g2 item 84 flags=63[r2  ] sec=FFFFFF size=8 var=0C03 min=0 max=0 cb=1494
+  g2 item 85 flags=83[3   ] sec=000000 size=25 var=1860 min=0 max=0 cb=1499
+  g2 item 86 flags=93[w3  ] sec=020100 size=0 var=FFFF min=0 max=-1 cb=149E
+  g2 item 87 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 88 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 89 flags=63[r2  ] sec=FFFFFF size=8 var=18F6 min=0 max=-1 cb=14A3
+  g2 item 8A flags=E3[r23 ] sec=000200 size=2 var=6A5F min=0 max=0 cb=14A8
+  g2 item 8B flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=14AD
+  g2 item 8C flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=14B2
+  g2 item 8D flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=14B7
+  g2 item 8E flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=14BC
+  g2 item 8F flags=63[r2  ] sec=FFFFFF size=13 var=FFFF min=1 max=1 cb=14C1
+  g2 item 90 flags=63[r2  ] sec=FFFFFF size=32 var=FFFF min=1 max=1 cb=14C6
+  g2 item 91 flags=63[r2  ] sec=FFFFFF size=5 var=FFFF min=1 max=1 cb=14CB
+  g2 item 92 flags=13[w   ] sec=FFFFFF size=23 var=FFFF min=1 max=1 cb=14D0
+  g2 item 93 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=14D5
+  g2 item 94 flags=73[wr2 ] sec=000200 size=0 var=FFFF min=0 max=0 cb=14DA
+  g2 item 95 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 96 flags=63[r2  ] sec=000200 size=0 var=FFFF min=0 max=0 cb=14DF
+  g2 item 97 flags=63[r2  ] sec=000200 size=0 var=FFFF min=0 max=0 cb=14E4
+  g2 item 98 flags=63[r2  ] sec=FFFFFF size=4 var=FFFF min=0 max=4095 cb=14E9
+  g2 item 99 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 9A flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 9B flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 9C flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 9D flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item 9E flags=63[r2  ] sec=FFFFFF size=9 var=FFFF min=0 max=0 cb=14EE
+  g2 item 9F flags=63[r2  ] sec=FFFFFF size=3 var=FFFF min=0 max=0 cb=14F3
+  g2 item A0 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A1 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A2 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A3 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A4 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A5 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A6 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A7 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A8 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item A9 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item AA flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item AB flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item AC flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item AD flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g2 item AE flags=E1[r23 ] sec=FFFFFF size=5 var=6A59 min=0 max=0 cb=14F8
+== group 3 perm=WR2 codes 0..15 arrays 0x80..0x82 desc@911A
+  g3 item 00 flags=70[wr2 ] sec=FFFFFF size=32 var=0000 min=0 max=-1 cb=0000
+  g3 item 01 flags=70[wr2 ] sec=FFFFFF size=32 var=0020 min=0 max=-1 cb=0000
+  g3 item 02 flags=70[wr2 ] sec=FFFFFF size=32 var=0040 min=0 max=-1 cb=0000
+  g3 item 03 flags=70[wr2 ] sec=FFFFFF size=32 var=0060 min=0 max=-1 cb=0000
+  g3 item 04 flags=70[wr2 ] sec=FFFFFF size=32 var=0080 min=0 max=-1 cb=0000
+  g3 item 05 flags=70[wr2 ] sec=FFFFFF size=32 var=00A0 min=0 max=-1 cb=0000
+  g3 item 06 flags=70[wr2 ] sec=FFFFFF size=32 var=00C0 min=0 max=-1 cb=0000
+  g3 item 07 flags=70[wr2 ] sec=FFFFFF size=32 var=00E0 min=0 max=-1 cb=0000
+  g3 item 08 flags=70[wr2 ] sec=FFFFFF size=32 var=0100 min=0 max=-1 cb=0000
+  g3 item 09 flags=70[wr2 ] sec=FFFFFF size=32 var=0120 min=0 max=-1 cb=0000
+  g3 item 0A flags=70[wr2 ] sec=FFFFFF size=32 var=0140 min=0 max=-1 cb=0000
+  g3 item 0B flags=70[wr2 ] sec=FFFFFF size=32 var=0160 min=0 max=-1 cb=0000
+  g3 item 0C flags=70[wr2 ] sec=FFFFFF size=32 var=0180 min=0 max=-1 cb=0000
+  g3 item 0D flags=70[wr2 ] sec=FFFFFF size=32 var=01A0 min=0 max=-1 cb=0000
+  g3 item 0E flags=70[wr2 ] sec=FFFFFF size=32 var=01C0 min=0 max=-1 cb=0000
+  g3 item 0F flags=70[wr2 ] sec=FFFFFF size=32 var=01E0 min=0 max=-1 cb=0000
+  g3 item 80 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g3 item 81 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+  g3 item 82 flags=63[r2  ] sec=FFFFFF size=0 var=FFFF min=0 max=-1 cb=1507
+== group 4 perm=R23 codes 0..27 arrays 0x80..0x81 desc@9293
+  g4 item 00 flags=81[3   ] sec=000000 size=3 var=FFFF min=0 max=0 cb=150C
+  g4 item 01 flags=E0[r23 ] sec=010000 size=3 var=1738 min=25 max=250 cb=0000
+  g4 item 02 flags=E0[r23 ] sec=020000 size=3 var=173B min=30 max=270 cb=0000
+  g4 item 03 flags=E0[r23 ] sec=020000 size=3 var=173E min=20 max=250 cb=0000
+  g4 item 04 flags=E0[r23 ] sec=020000 size=3 var=1741 min=25 max=260 cb=0000
+  g4 item 05 flags=E0[r23 ] sec=040000 size=3 var=1744 min=630 max=1220 cb=0000
+  g4 item 06 flags=E0[r23 ] sec=080000 size=3 var=1747 min=630 max=1220 cb=0000
+  g4 item 07 flags=E0[r23 ] sec=080000 size=3 var=174A min=0 max=500 cb=0000
+  g4 item 08 flags=E0[r23 ] sec=100000 size=3 var=174D min=-30 max=300 cb=0000
+  g4 item 09 flags=E0[r23 ] sec=100000 size=3 var=1750 min=-30 max=300 cb=0000
+  g4 item 0A flags=E0[r23 ] sec=100000 size=3 var=1753 min=-30 max=300 cb=0000
+  g4 item 0B flags=E0[r23 ] sec=200000 size=3 var=1756 min=-30 max=300 cb=0000
+  g4 item 0C flags=E0[r23 ] sec=200000 size=3 var=1759 min=-30 max=300 cb=0000
+  g4 item 0D flags=E0[r23 ] sec=200000 size=3 var=175C min=-30 max=300 cb=0000
+  g4 item 0E flags=E0[r23 ] sec=400000 size=3 var=175F min=50 max=100 cb=0000
+  g4 item 0F flags=E0[r23 ] sec=400000 size=3 var=17AA min=25 max=250 cb=0000
+  g4 item 10 flags=E0[r23 ] sec=020000 size=3 var=17A4 min=25 max=250 cb=0000
+  g4 item 11 flags=E0[r23 ] sec=100000 size=3 var=179E min=25 max=250 cb=0000
+  g4 item 12 flags=E0[r23 ] sec=200000 size=3 var=17A1 min=25 max=250 cb=0000
+  g4 item 13 flags=E0[r23 ] sec=010000 size=3 var=17A7 min=25 max=250 cb=0000
+  g4 item 14 flags=E0[r23 ] sec=800001 size=3 var=1762 min=0 max=99 cb=0000
+  g4 item 15 flags=E0[r23 ] sec=800001 size=3 var=1765 min=0 max=99 cb=0000
+  g4 item 16 flags=E0[r23 ] sec=800101 size=3 var=1768 min=2 max=99 cb=0000
+  g4 item 17 flags=E0[r23 ] sec=800001 size=3 var=17AD min=2 max=99 cb=0000
+  g4 item 18 flags=E0[r23 ] sec=000100 size=3 var=17B0 min=2 max=99 cb=0000
+  g4 item 19 flags=32[wr  ] sec=000800 size=0 var=FFFF min=0 max=0 cb=137C
+  g4 item 1A flags=32[wr  ] sec=001000 size=0 var=FFFF min=0 max=0 cb=137C
+  g4 item 1B flags=32[wr  ] sec=002000 size=0 var=FFFF min=0 max=0 cb=137C
+  g4 item 80 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g4 item 81 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+== group 5 perm=WR23 codes 0..7 arrays 0x80..0x81 desc@9211
+  g5 item 00 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g5 item 01 flags=13[w   ] sec=FFFFFF size=1 var=0CE7 min=0 max=255 cb=1511
+  g5 item 02 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g5 item 03 flags=12[w   ] sec=FFFFFF size=1 var=1904 min=0 max=1 cb=1516
+  g5 item 04 flags=12[w   ] sec=FFFFFF size=1 var=185F min=0 max=16 cb=151B
+  g5 item 05 flags=13[w   ] sec=FFFFFF size=1 var=0CE9 min=0 max=255 cb=1520
+  g5 item 06 flags=E1[r23 ] sec=FFFFFF size=1 var=FFFF min=0 max=255 cb=1525
+  g5 item 07 flags=E1[r23 ] sec=FFFFFF size=1 var=FFFF min=0 max=255 cb=152A
+  g5 item 80 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g5 item 81 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+== group 6 perm=WR23 codes 0..7 arrays 0x80..0x8C desc@9419
+  g6 item 00 flags=32[wr  ] sec=000000 size=2 var=FFFF min=0 max=0 cb=137C
+  g6 item 01 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=152F
+  g6 item 02 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=1534
+  g6 item 03 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=128 cb=1539
+  g6 item 04 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=150 cb=153E
+  g6 item 05 flags=61[r2  ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=1543
+  g6 item 06 flags=61[r2  ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=1548
+  g6 item 07 flags=61[r2  ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=154D
+  g6 item 80 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g6 item 81 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+  g6 item 82 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g6 item 83 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g6 item 84 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g6 item 85 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g6 item 86 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g6 item 87 flags=81[3   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=1552
+  g6 item 88 flags=81[3   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=1557
+  g6 item 89 flags=12[w   ] sec=000200 size=6 var=0CF1 min=0 max=0 cb=155C
+  g6 item 8A flags=81[3   ] sec=000200 size=0 var=FFFF min=0 max=0 cb=1561
+  g6 item 8B flags=81[3   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=1566
+  g6 item 8C flags=81[3   ] sec=FFFFFF size=0 var=FFFF min=0 max=0 cb=156B
+== group 7 perm=R23 codes 0..17 arrays 0x80..0x81 desc@952A
+  g7 item 00 flags=81[3   ] sec=000000 size=2 var=FFFF min=0 max=0 cb=1570
+  g7 item 01 flags=E1[r23 ] sec=010000 size=2 var=156A min=0 max=0 cb=1575
+  g7 item 02 flags=E1[r23 ] sec=020000 size=2 var=156D min=0 max=0 cb=1575
+  g7 item 03 flags=E1[r23 ] sec=040000 size=2 var=1570 min=0 max=0 cb=1575
+  g7 item 04 flags=E1[r23 ] sec=080000 size=2 var=1573 min=0 max=0 cb=1575
+  g7 item 05 flags=E1[r23 ] sec=100000 size=2 var=1576 min=0 max=0 cb=1575
+  g7 item 06 flags=E1[r23 ] sec=200000 size=2 var=1579 min=0 max=0 cb=1575
+  g7 item 07 flags=E1[r23 ] sec=400000 size=2 var=158B min=0 max=0 cb=1575
+  g7 item 08 flags=E1[r23 ] sec=008000 size=2 var=157F min=0 max=0 cb=1575
+  g7 item 09 flags=E1[r23 ] sec=FFFF00 size=2 var=1582 min=0 max=0 cb=1575
+  g7 item 0A flags=E1[r23 ] sec=800000 size=2 var=158E min=0 max=0 cb=1575
+  g7 item 0B flags=E1[r23 ] sec=000100 size=2 var=1594 min=0 max=0 cb=1575
+  g7 item 0C flags=E1[r23 ] sec=000200 size=2 var=159D min=0 max=0 cb=1575
+  g7 item 0D flags=E1[r23 ] sec=000000 size=2 var=1597 min=0 max=0 cb=1575
+  g7 item 0E flags=E1[r23 ] sec=000800 size=2 var=159A min=0 max=0 cb=1575
+  g7 item 0F flags=E1[r23 ] sec=001000 size=2 var=15A0 min=0 max=0 cb=1575
+  g7 item 10 flags=E1[r23 ] sec=002000 size=2 var=15A3 min=0 max=0 cb=1575
+  g7 item 11 flags=E1[r23 ] sec=000001 size=2 var=1591 min=0 max=0 cb=1575
+  g7 item 80 flags=C1[23  ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g7 item 81 flags=C1[23  ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
+== group 8 perm=W2 codes 0..5 arrays 0x80..0x81 desc@962E
+  g8 item 00 flags=32[wr  ] sec=000000 size=0 var=FFFF min=0 max=0 cb=137C
+  g8 item 01 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=-1 cb=157A
+  g8 item 02 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=-1 cb=157F
+  g8 item 03 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=-1 cb=1584
+  g8 item 04 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=-1 cb=1589
+  g8 item 05 flags=12[w   ] sec=FFFFFF size=0 var=FFFF min=0 max=-1 cb=158E
+  g8 item 80 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=5 cb=138B
+  g8 item 81 flags=41[2   ] sec=000000 size=0 var=FFFF min=0 max=-1 cb=1390
