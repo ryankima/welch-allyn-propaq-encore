@@ -11,9 +11,10 @@ charts them per patient, and saves **only the phone owner's** readings to Apple 
 
 ECG and pleth waveforms can't be written to Health by third-party apps; they stay in the PC session files.
 
-**Status:** written without a Swift compiler (Linux), so it has **not been built yet**. Expect a few
-compile fixes on the first build. The parser is checked against a fixture the Rust exporter's own test
-generates, so the file format on both sides matches.
+**Status:** the platform-independent core (export parsing, the patient rule, the session store) compiles and
+passes its unit tests with Swift 6 on Linux: `./scripts/linux-check.sh`. The SwiftUI, HealthKit and Charts files
+need Xcode and **have not been compiled yet**, so expect a few fixes on the first Mac build. The parser is tested
+against a fixture that the Rust exporter's own test generates, so both sides agree on the file format.
 
 ## Patients: keeping other people's data out of your Health
 
