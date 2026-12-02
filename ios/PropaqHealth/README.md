@@ -18,15 +18,16 @@ that the Rust exporter's own test generates, so the file format on both sides sh
 ## How the data gets to the phone
 
 ```
-Propaq ─serial─▶ propaq_monitor (PC) ─▶ iCloud Drive/PropaqMonitor/health_outbox/*.json ─▶ Propaq Health ─▶ Apple Health
+Propaq ─serial─▶ propaq_monitor (PC) ──HTTPS──▶ your server (relay) ──HTTPS──▶ Propaq Health ─▶ Apple Health
 ```
 
-* **PC:** install iCloud for Windows and turn on iCloud Drive. propaq_monitor then writes the outbox to
-  `%USERPROFILE%\iCloudDrive\PropaqMonitor\health_outbox` automatically (set `PROPAQ_OUTBOX` to override).
-  Running propaq_monitor on the Mac works the same way, through `~/Library/Mobile Documents/com~apple~CloudDocs`.
-* **iPhone:** in the app, tap *Choose outbox folder…* and pick that folder once. The app syncs whenever it
-  opens, when you pull to refresh, and in the background when iOS allows.
-* No iCloud? Send a `.json` file to the phone by AirDrop or open it from Files. Use *Open in Propaq Health*, or ⋯ › *Import files…*.
+* **Your server (recommended):** set up [../../relay](../../relay) on your VPS, point the PC at it with `relay.json`,
+  and enter the same URL and token under *Server* in the app. After a file's readings are in Health, the app deletes it from the server.
+* **A folder:** if the PC's `health_outbox` reaches a Files location on the phone (e.g. iCloud Drive), tap
+  *Choose outbox folder…* and pick it once. You can use both sources together.
+* **By hand:** send a `.json` file by AirDrop or open it from Files. Use *Open in Propaq Health*, or ⋯ › *Import files…*.
+
+The app syncs whenever it opens, when you pull to refresh, and in the background when iOS allows.
 
 Importing is safe to repeat. Every reading carries the exporter's stable `HKMetadataKeySyncIdentifier`, so
 Health updates existing samples instead of duplicating them. A local ledger also skips readings the app has already saved.
@@ -68,6 +69,7 @@ Then add the *HealthKit* and *Background Modes › Background fetch* capabilitie
 |---|---|
 | `ExportModel.swift` | `propaq-healthkit-v1` decoding, validation (types, units, ranges, timestamps), the import plan. No HealthKit. |
 | `HealthWriter.swift` | HealthKit permission and saving, with sync IDs, device info, and BP as a correlation |
+| `RelayClient.swift` | server client; token in the Keychain |
 | `Outbox.swift` | folder bookmark, iCloud-aware folder scan, import ledger |
 | `SyncModel.swift` | app state: when to sync, what to report |
 | `ContentView.swift`, `PropaqHealthApp.swift` | UI, foreground/background triggers, "Open in" |

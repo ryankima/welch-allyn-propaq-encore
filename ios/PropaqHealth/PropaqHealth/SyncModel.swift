@@ -1,16 +1,18 @@
 import Foundation
 import SwiftUI
 
+/// App state. A sync pulls from every configured source: your server (the relay) and/or
+/// an outbox folder (iCloud Drive or any Files location).
 @MainActor
 final class SyncModel: ObservableObject {
-    enum Trigger { case launch, foreground, manual, retry, background }
+    enum Trigger { case foreground, manual, retry, background }
 
     @Published private(set) var access: HealthWriter.Access = .notDetermined
+    @Published private(set) var serverURL: String?
     @Published private(set) var folderName: String?
     @Published private(set) var isSyncing = false
     @Published private(set) var status: String?
     @Published private(set) var lastSync: Date?
-    @Published private(set) var downloading: [String] = []
     @Published private(set) var history: [ImportLedger.Entry] = []
 
     private let writer = HealthWriter()
@@ -19,11 +21,14 @@ final class SyncModel: ObservableObject {
 
     init() {
         history = ledger.history
+        serverURL = RelaySettings.client() != nil ? RelaySettings.url : nil
         folderName = OutboxFolder.resolve()?.lastPathComponent
         access = writer.access()
     }
 
+    var hasServer: Bool { serverURL != nil }
     var hasFolder: Bool { folderName != nil }
+    var hasSource: Bool { hasServer || hasFolder }
 
     // MARK: Health access
 
@@ -36,7 +41,29 @@ final class SyncModel: ObservableObject {
         access = writer.access()
     }
 
-    // MARK: Folder
+    // MARK: Sources
+
+    /// Checks the address and token against the server before saving them.
+    /// Returns an error message, or nil on success.
+    func saveServer(url: String, token: String) async -> String? {
+        let client: RelayClient
+        do {
+            client = try RelayClient(baseURL: url, token: token)
+            try await client.ping()
+        } catch {
+            return error.localizedDescription
+        }
+        RelaySettings.url = client.base.absoluteString
+        RelaySettings.token = client.token
+        serverURL = client.base.absoluteString
+        Task { await sync(.manual) }
+        return nil
+    }
+
+    func forgetServer() {
+        RelaySettings.clear()
+        serverURL = nil
+    }
 
     func setFolder(_ url: URL) {
         do {
@@ -52,30 +79,26 @@ final class SyncModel: ObservableObject {
     func forgetFolder() {
         OutboxFolder.clear()
         folderName = nil
-        downloading = []
     }
 
     func resetLedger() {
         ledger.reset()
         history = []
-        status = "Import history cleared. The next sync offers every file to Health again (no duplicates are created)."
+        status = "Import history cleared. Files still on the server or in the folder are offered to Health again; nothing is duplicated."
     }
 
     // MARK: Sync
 
-    /// Imports every new reading from the outbox folder.
     func sync(_ trigger: Trigger) async {
-        guard !isSyncing else { return }
+        guard !isSyncing, hasSource else { return }
         access = writer.access()
         guard access != .unavailable else { status = "Health isn't available on this device."; return }
-        guard let folder = OutboxFolder.resolve() else { return }
         if access == .notDetermined {
-            // never pop the permission sheet from the background
-            guard trigger != .background else { return }
+            guard trigger != .background else { return }   // never prompt from the background
             await requestAccess()
         }
         guard access == .authorized || access == .partial else {
-            status = "Allow Health access first (Settings > Health > Data Access & Devices > Propaq Health)."
+            status = "Allow Health access first (Settings › Health › Data Access & Devices › Propaq Health)."
             return
         }
 
@@ -83,27 +106,70 @@ final class SyncModel: ObservableObject {
         defer { isSyncing = false }
         if trigger != .retry { retriesLeft = 12 }
 
-        let scan = await Task.detached(priority: .userInitiated) { OutboxScanner.scan(folder: folder) }.value
         var summary = Summary()
-        summary.errors += scan.errors
-        for file in scan.files {
-            if let stop = await importFile(name: file.name, data: file.data, into: &summary) {
-                summary.errors.append(stop)
-                break
+        var stopped = false
+        if let client = RelaySettings.client() {
+            stopped = await syncServer(client, into: &summary)
+        }
+        var downloading: [String] = []
+        if !stopped, let folder = OutboxFolder.resolve() {
+            let scan = await Task.detached(priority: .userInitiated) { OutboxScanner.scan(folder: folder) }.value
+            summary.errors += scan.errors
+            downloading = scan.downloading
+            for file in scan.files {
+                let r = await importFile(name: file.name, data: file.data, into: &summary)
+                if case .stop = r { break }
             }
         }
-        downloading = scan.downloading
         lastSync = Date()
-        status = summary.text(downloading: scan.downloading.count)
+        status = summary.text(downloading: downloading.count)
 
-        // iCloud downloads finish in the background; look again shortly while the app is open
-        if !scan.downloading.isEmpty, trigger != .background, retriesLeft > 0 {
+        // iCloud downloads finish on their own; look again shortly while the app is open
+        if !downloading.isEmpty, trigger != .background, retriesLeft > 0 {
             retriesLeft -= 1
             Task {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 await self.sync(.retry)
             }
         }
+    }
+
+    /// Returns true if importing has to stop (locked phone, access revoked).
+    private func syncServer(_ client: RelayClient, into summary: inout Summary) async -> Bool {
+        let items: [RelayClient.Item]
+        do {
+            items = try await client.list()
+        } catch {
+            summary.errors.append("Server: \(error.localizedDescription)")
+            return false
+        }
+        for item in items where Self.isSafeName(item.name) {
+            let data: Data
+            do {
+                data = try await client.download(item.name)
+            } catch {
+                summary.errors.append("Server: \(item.name): \(error.localizedDescription)")
+                continue
+            }
+            let result = await importFile(name: item.name, data: data, into: &summary)
+            switch result {
+            case .complete:
+                // everything is in Health: the server copy has done its job
+                do { try await client.delete(item.name) } catch {
+                    summary.errors.append("Server: couldn't remove \(item.name) (\(error.localizedDescription)); it will be skipped next time.")
+                }
+            case .incomplete:
+                break   // keep it on the server and retry next sync
+            case .stop:
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func isSafeName(_ name: String) -> Bool {
+        !name.hasPrefix(".") && name.hasSuffix(".json") && name.count <= 130
+            && name.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) && $0.isASCII || "._-".unicodeScalars.contains($0) }
     }
 
     /// Files handed to the app directly (Files picker, AirDrop, "Open in").
@@ -116,18 +182,28 @@ final class SyncModel: ObservableObject {
         isSyncing = true
         defer { isSyncing = false }
         var summary = Summary()
-        for url in urls {
+        files: for url in urls {
             let result = await Task.detached(priority: .userInitiated) { OutboxScanner.read(file: url) }.value
             switch result {
             case .success(let data):
-                if let stop = await importFile(name: url.lastPathComponent, data: data, into: &summary) {
-                    summary.errors.append(stop)
-                }
+                let r = await importFile(name: url.lastPathComponent, data: data, into: &summary)
+                if case .stop = r { break files }
             case .failure(let e):
                 summary.errors.append("\(url.lastPathComponent): \(e.localizedDescription)")
             }
         }
         status = summary.text(downloading: 0)
+    }
+
+    // MARK: Importing one file
+
+    private enum FileResult {
+        /// Every reading in the file is in Health (now or from before).
+        case complete
+        /// Unreadable file, or some readings were refused: keep the file around.
+        case incomplete
+        /// Stop the whole sync (message already added to the summary).
+        case stop
     }
 
     private struct Summary {
@@ -144,18 +220,17 @@ final class SyncModel: ObservableObject {
         }
     }
 
-    /// Returns a message if importing has to stop (locked phone, access revoked).
-    private func importFile(name: String, data: Data, into summary: inout Summary) async -> String? {
+    private func importFile(name: String, data: Data, into summary: inout Summary) async -> FileResult {
         let plan: ImportPlan
         do {
             plan = ImportPlan(try PropaqExport.decode(data))
         } catch {
             summary.errors.append("\(name): \(error.localizedDescription)")
-            return nil
+            return .incomplete
         }
 
         let new = plan.allLedgerKeys.filter { !ledger.keys.contains($0) }
-        guard !new.isEmpty else { return nil }   // already in Health
+        guard !new.isEmpty else { return .complete }   // already in Health
 
         let outcome = await writer.write(plan, skipping: ledger.keys)
         let entry = ImportLedger.Entry(
@@ -172,6 +247,11 @@ final class SyncModel: ObservableObject {
         if !outcome.failures.isEmpty {
             summary.errors.append("\(name): \(outcome.failures.count) reading(s) were refused by Health.")
         }
-        return outcome.stoppedEarly
+        if let stop = outcome.stoppedEarly {
+            summary.errors.append(stop)
+            return .stop
+        }
+        // skipped (invalid) records never become valid, so they don't hold the file back
+        return outcome.failures.isEmpty ? .complete : .incomplete
     }
 }

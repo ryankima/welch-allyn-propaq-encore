@@ -1,0 +1,21 @@
+# /etc/systemd/system/propaq-relay.service
+[Unit]
+Description=Propaq Health relay
+After=network.target
+
+[Service]
+User=propaq-relay
+Group=propaq-relay
+ExecStart=/usr/bin/python3 /opt/propaq-relay/propaq_relay.py --dir /var/lib/propaq-relay --token-file /etc/propaq-relay/token --port 8787
+Restart=on-failure
+# sandboxing
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/propaq-relay
+StateDirectory=propaq-relay
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

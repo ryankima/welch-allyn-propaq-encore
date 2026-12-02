@@ -5,6 +5,7 @@
 mod health;
 mod link;
 mod protocol;
+mod relay;
 mod store;
 
 use std::collections::VecDeque;
@@ -119,6 +120,8 @@ impl MonitorApp {
         let (tx, rx) = mpsc::channel();
         let ctx = cc.egui_ctx.clone();
         link::spawn(live.clone(), rx, move || ctx.request_repaint());
+        let ctx = cc.egui_ctx.clone();
+        relay::spawn(live.clone(), move || ctx.request_repaint());
         // fixed-rate redraw while streaming; the worker only wakes the UI on state changes
         let animating = Arc::new(AtomicBool::new(false));
         {
@@ -518,6 +521,9 @@ fn main() -> eframe::Result {
     if args.get(1).is_some_and(|a| a == "--probe") {
         probe(&args);
         return Ok(());
+    }
+    if args.get(1).is_some_and(|a| a == "--relay") {
+        std::process::exit(relay::cli());
     }
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

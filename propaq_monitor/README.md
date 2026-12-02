@@ -66,9 +66,15 @@ waveforms** (`HKElectrocardiogram` is read-only), and pleth/cuff waveforms have 
 Those stay in the session files. HR, SpO2 and BP all go into Health.
 
 The iPhone side is [../ios/PropaqHealth](../ios/PropaqHealth). Apple only allows HealthKit writes from an app on the
-iPhone itself. That app reads the outbox and saves the readings with the sync IDs above.
-The outbox goes to iCloud Drive automatically when it is installed (`%USERPROFILE%\iCloudDrive\PropaqMonitor\health_outbox`).
-Otherwise it goes to `Documents\PropaqMonitor\health_outbox`. Set `PROPAQ_OUTBOX` to choose another folder.
+iPhone itself. That app saves the readings with the sync IDs above. It gets the exports in one of two ways:
+
+* **Your own server (recommended):** run [../relay](../relay) on it and create `Documents\PropaqMonitor\relay.json`
+  containing `{"url": "https://your.domain/propaq", "token": "..."}`. A background thread uploads everything in the outbox
+  and moves each file to `health_outbox\uploaded\`. Files the relay rejects go to `health_outbox\rejected\`.
+  If the server can't be reached it retries every 5 min. `propaq_monitor.exe --relay > relay.txt 2>&1` does one upload pass and reports.
+  `PROPAQ_RELAY_URL` / `PROPAQ_RELAY_TOKEN` override the file.
+* **A synced folder:** when iCloud Drive is installed, the outbox is `%USERPROFILE%\iCloudDrive\PropaqMonitor\health_outbox`.
+  Otherwise it is `Documents\PropaqMonitor\health_outbox`. Set `PROPAQ_OUTBOX` to choose another folder.
 
 ## Unverified
 

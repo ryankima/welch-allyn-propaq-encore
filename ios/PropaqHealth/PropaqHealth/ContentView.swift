@@ -11,6 +11,7 @@ struct ContentView: View {
         NavigationStack {
             List {
                 healthSection
+                ServerSection()
                 folderSection
                 syncSection
                 historySection
@@ -23,6 +24,11 @@ struct ContentView: View {
                             pickingFolder = false
                             showImporter = true
                         } label: { Label("Import files…", systemImage: "doc.badge.plus") }
+                        if model.hasServer {
+                            Button(role: .destructive) { model.forgetServer() } label: {
+                                Label("Remove server", systemImage: "server.rack")
+                            }
+                        }
                         if model.hasFolder {
                             Button(role: .destructive) { model.forgetFolder() } label: {
                                 Label("Forget outbox folder", systemImage: "folder.badge.minus")
@@ -97,9 +103,9 @@ struct ContentView: View {
                 Label(model.hasFolder ? "Change folder…" : "Choose outbox folder…", systemImage: "folder")
             }
         } header: {
-            Text("PC outbox")
+            Text("Folder (optional)")
         } footer: {
-            Text("Pick iCloud Drive › PropaqMonitor › health_outbox. Propaq Monitor on the PC writes a file there each time a recording stops.")
+            Text("Instead of, or as well as, a server: a folder the PC's health_outbox reaches, e.g. in iCloud Drive or another Files provider.")
         }
     }
 
@@ -114,7 +120,7 @@ struct ContentView: View {
                     if model.isSyncing { ProgressView() }
                 }
             }
-            .disabled(!model.hasFolder || model.isSyncing)
+            .disabled(!model.hasSource || model.isSyncing)
 
             if let status = model.status {
                 Text(status).font(.footnote)
@@ -135,6 +141,60 @@ struct ContentView: View {
                     HistoryRow(entry: entry)
                 }
             }
+        }
+    }
+}
+
+private struct ServerSection: View {
+    @EnvironmentObject private var model: SyncModel
+    @State private var url = ""
+    @State private var token = ""
+    @State private var editing = false
+    @State private var checking = false
+    @State private var error: String?
+
+    var body: some View {
+        Section {
+            if let saved = model.serverURL, !editing {
+                LabeledContent("Server", value: URL(string: saved)?.host ?? saved)
+                Button("Change…") {
+                    url = saved
+                    token = ""
+                    editing = true
+                }
+            } else {
+                TextField("https://example.com/propaq", text: $url)
+                    .keyboardType(.URL)
+                    .textContentType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                SecureField("Token", text: $token)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if let error {
+                    Text(error).font(.footnote).foregroundStyle(.red)
+                }
+                HStack {
+                    Button("Check & save") {
+                        checking = true
+                        Task {
+                            error = await model.saveServer(url: url, token: token)
+                            checking = false
+                            if error == nil { editing = false; token = "" }
+                        }
+                    }
+                    .disabled(url.isEmpty || token.isEmpty || checking)
+                    if checking { Spacer(); ProgressView() }
+                    if editing {
+                        Spacer()
+                        Button("Cancel", role: .cancel) { editing = false; error = nil }
+                    }
+                }
+            }
+        } header: {
+            Text("Server")
+        } footer: {
+            Text("The relay on your server (relay/propaq_relay.py) that Propaq Monitor uploads to. Files are removed from the server once their readings are in Health.")
         }
     }
 }
