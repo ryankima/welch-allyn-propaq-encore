@@ -4,6 +4,7 @@
 
 mod health;
 mod link;
+mod patients;
 mod protocol;
 mod relay;
 mod store;
@@ -95,6 +96,7 @@ struct Snapshot {
     dropped: u64,
     crc: u64,
     recording: Option<std::path::PathBuf>,
+    recording_patient: Option<patients::Patient>,
     messages: Vec<String>,
 }
 
@@ -111,6 +113,9 @@ struct MonitorApp {
     ui_frames: u32,
     ui_fps: f64,
     animating: Arc<AtomicBool>,
+    roster: patients::Roster,
+    new_patient: String,
+    show_patients: bool,
 }
 
 impl MonitorApp {
@@ -149,6 +154,9 @@ impl MonitorApp {
             ui_frames: 0,
             ui_fps: 0.0,
             animating,
+            roster: patients::Roster::load(),
+            new_patient: String::new(),
+            show_patients: false,
         };
         app.refresh_ports();
         if let Some(port) = autoconnect {
@@ -235,6 +243,7 @@ impl MonitorApp {
             dropped: l.stats.dropped_frames,
             crc: l.stats.crc_errors,
             recording: l.recording.clone(),
+            recording_patient: l.recording_patient.clone(),
             messages: l.messages.iter().rev().take(8).cloned().collect(),
         }
     }
@@ -272,10 +281,44 @@ impl MonitorApp {
             ui.separator();
 
             let rec = s.recording.is_some();
+            ui.label("Patient");
+            if rec {
+                // fixed for the whole recording
+                let name = s.recording_patient.as_ref().map_or("Unassigned", |p| p.name.as_str());
+                ui.label(RichText::new(name).strong());
+            } else {
+                let current = self.roster.selected_patient().map_or("Unassigned".to_string(), |p| p.name.clone());
+                let mut sel = self.roster.selected.clone();
+                egui::ComboBox::from_id_salt("patient")
+                    .selected_text(current)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut sel, None, "Unassigned");
+                        for p in &self.roster.patients {
+                            ui.selectable_value(&mut sel, Some(p.id.clone()), p.name.as_str());
+                        }
+                    })
+                    .response
+                    .on_hover_text(
+                        "Saved with the recording. The iPhone app sends only its owner's sessions to Apple Health. \
+                         Unassigned sessions wait for review on the phone.",
+                    );
+                if sel != self.roster.selected {
+                    self.roster.selected = sel;
+                    self.save_roster();
+                }
+                if ui.button("Patients…").clicked() {
+                    self.show_patients = true;
+                }
+            }
             let label = if rec { "■ Stop recording" } else { "● Record" };
             let btn = egui::Button::new(RichText::new(label).color(if rec { Color32::LIGHT_RED } else { Color32::WHITE }));
             if ui.add(btn).clicked() {
-                let _ = self.tx.send(if rec { Cmd::StopRecording } else { Cmd::StartRecording });
+                let cmd = if rec {
+                    Cmd::StopRecording
+                } else {
+                    Cmd::StartRecording(self.roster.selected_patient().cloned())
+                };
+                let _ = self.tx.send(cmd);
             }
             if ui.button("Open data folder").clicked() {
                 let dir = store::base_dir();
@@ -420,6 +463,70 @@ impl MonitorApp {
     }
 }
 
+impl MonitorApp {
+    fn save_roster(&mut self) {
+        for p in &mut self.roster.patients {
+            if p.name.trim().is_empty() {
+                p.name = "Unnamed".into();
+            }
+        }
+        if let Err(e) = self.roster.save() {
+            self.live.lock().unwrap().note(format!("couldn't save patients: {e}"));
+        }
+    }
+
+    fn patients_window(&mut self, ctx: &egui::Context) {
+        let mut open = true;
+        let mut changed = false;
+        let mut remove: Option<String> = None;
+        egui::Window::new("Patients")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.label(
+                    RichText::new(
+                        "The patient selected when you press Record is saved with the session.\n\
+                         On the iPhone, only the sessions of the patient set as the phone's owner go to Apple Health.",
+                    )
+                    .small()
+                    .color(DIM),
+                );
+                ui.separator();
+                egui::Grid::new("patients_grid").num_columns(2).striped(true).show(ui, |ui| {
+                    for p in &mut self.roster.patients {
+                        if ui.text_edit_singleline(&mut p.name).lost_focus() {
+                            changed = true;
+                        }
+                        if ui.small_button("Remove").on_hover_text("Past recordings keep their patient").clicked() {
+                            remove = Some(p.id.clone());
+                        }
+                        ui.end_row();
+                    }
+                });
+                ui.horizontal(|ui| {
+                    let r = ui.add(egui::TextEdit::singleline(&mut self.new_patient).hint_text("New patient name"));
+                    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if ui.button("Add").clicked() || enter {
+                        if let Some(id) = self.roster.add(&self.new_patient) {
+                            self.roster.selected = Some(id);
+                            self.new_patient.clear();
+                            changed = true;
+                        }
+                    }
+                });
+            });
+        if let Some(id) = remove {
+            self.roster.remove(&id);
+            changed = true;
+        }
+        if changed {
+            self.save_roster();
+        }
+        self.show_patients = open;
+    }
+}
+
 impl eframe::App for MonitorApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // smooth scrolling: advance at wall-clock speed, never past the newest data
@@ -459,6 +566,9 @@ impl eframe::App for MonitorApp {
             .resizable(false)
             .show(ctx, |ui| self.numerics_panel(ui, &s));
         egui::CentralPanel::default().show(ctx, |ui| self.plots(ui, &s, t0, t1));
+        if self.show_patients {
+            self.patients_window(ctx);
+        }
 
         // The ticker thread paces redraws. request_repaint_after() repainted
         // immediately here (~1500 fps), so it is not used.
@@ -482,7 +592,7 @@ fn probe(args: &[String]) {
     link::spawn(live.clone(), rx, || {});
     tx.send(Cmd::Connect(port)).unwrap();
     if args.iter().any(|a| a == "--record") {
-        tx.send(Cmd::StartRecording).unwrap();
+        tx.send(Cmd::StartRecording(patients::Roster::load().selected_patient().cloned())).unwrap();
     }
     for i in 1..=secs {
         std::thread::sleep(Duration::from_secs(1));

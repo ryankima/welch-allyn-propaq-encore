@@ -9,6 +9,9 @@
 //! HKMetadataKeySyncIdentifier, with sync_version 1). Re-importing the same session
 //! updates the existing samples instead of duplicating them.
 //!
+//! `patient` ({id, name} or null) is who the session was recorded for. The iPhone app
+//! only writes the sessions of its owner's patient id to Health (see patients.rs).
+//!
 //! HealthKit does not let third-party apps write ECG waveforms or pleth, so those
 //! stay in the session files only.
 
@@ -132,9 +135,17 @@ pub fn build(dir: &Path) -> Value {
         }
     }
 
+    let patient = fs::read(dir.join("meta.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .map(|m| m["patient"].clone())
+        .filter(|p| p["id"].is_string())
+        .unwrap_or(Value::Null);
+
     json!({
         "format": "propaq-healthkit-v1",
         "session": session,
+        "patient": patient,
         "source_device": {"name": "Propaq Encore", "manufacturer": "Welch Allyn", "model": "Propaq Encore"},
         "metadata": {"HKMetadataKeyWasUserEntered": false, "sync_version": 1},
         "samples": samples,
@@ -148,6 +159,11 @@ mod tests {
 
     fn write_test_session(dir: &Path) {
         fs::create_dir_all(dir).unwrap();
+        fs::write(
+            dir.join("meta.json"),
+            r#"{"patient": {"id": "3f1c2a9e-5b7d-4e2a-9c1b-0d8e6f4a2b17", "name": "Test Patient"}}"#,
+        )
+        .unwrap();
         fs::write(
             dir.join("numerics.jsonl"),
             r#"{"t":1.0,"wall":"2026-12-01T22:03:10-08:00","items":[[1,220,62],[14,220,96],[2,128,0]]}
@@ -178,6 +194,9 @@ mod tests {
         let c = &doc["correlations"][0];
         assert_eq!(c["objects"][0]["value"], 135);
         assert_eq!(c["objects"][1]["value"], 87);
+        assert_eq!(doc["patient"]["name"], "Test Patient");
+        fs::remove_file(dir.join("meta.json")).unwrap();
+        assert!(build(&dir)["patient"].is_null()); // old sessions: unassigned
         // stable ids
         assert_eq!(sync_id("a|b"), sync_id("a|b"));
         assert_ne!(sync_id("a|b"), sync_id("a|c"));

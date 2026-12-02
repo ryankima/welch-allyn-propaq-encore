@@ -17,6 +17,7 @@ use chrono::{DateTime, Local};
 use serde_json::json;
 
 use crate::link::NibpReading;
+use crate::patients::Patient;
 use crate::protocol::{self as p, PASS_HZ};
 
 pub fn base_dir() -> PathBuf {
@@ -55,7 +56,7 @@ pub struct Recorder {
 }
 
 impl Recorder {
-    pub fn create(port: &str) -> io::Result<Self> {
+    pub fn create(port: &str, patient: Option<&Patient>) -> io::Result<Self> {
         let start = Local::now();
         let dir = base_dir().join("sessions").join(start.format("%Y-%m-%d_%H-%M-%S").to_string());
         fs::create_dir_all(&dir)?;
@@ -63,6 +64,7 @@ impl Recorder {
             "app": concat!("propaq_monitor ", env!("CARGO_PKG_VERSION")),
             "device": "Welch Allyn Propaq Encore (AcuityLink)",
             "port": port,
+            "patient": patient,
             "start_local": start.to_rfc3339(),
             "pass_hz": PASS_HZ,
             "wave_format": "wave_chN.bin: repeated {f64 LE stream time s, f32 LE value}",

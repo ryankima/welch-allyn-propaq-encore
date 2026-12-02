@@ -16,6 +16,7 @@ final class ExportModelTests: XCTestCase {
         let plan = ImportPlan(try PropaqExport.decode(fixture()))
 
         XCTAssertEqual(plan.session, "2026-12-01_22-03-00")
+        XCTAssertEqual(plan.patient, PatientRef(id: "3f1c2a9e-5b7d-4e2a-9c1b-0d8e6f4a2b17", name: "Test Patient"))
         XCTAssertEqual(plan.syncVersion, 1)
         XCTAssertEqual(plan.device.manufacturer, "Welch Allyn")
         XCTAssertEqual(plan.skipped, [])
@@ -79,5 +80,45 @@ final class ExportModelTests: XCTestCase {
         XCTAssertTrue(plan.bloodPressures.isEmpty)
         XCTAssertEqual(plan.skipped.count, 5)   // b range, c percent-not-fraction, d type, e end<start, f sys<dia
         XCTAssertEqual(plan.allLedgerKeys, ["a@2"])
+        XCTAssertNil(plan.patient)   // no patient in the file: unassigned
+    }
+
+    func testOnlyTheOwnersSessionsGoToHealth() {
+        XCTAssertTrue(HealthPolicy.belongsInHealth(patientID: "me", owner: "me"))
+        XCTAssertFalse(HealthPolicy.belongsInHealth(patientID: "dad", owner: "me"))
+        XCTAssertFalse(HealthPolicy.belongsInHealth(patientID: nil, owner: "me"))      // unassigned
+        XCTAssertFalse(HealthPolicy.belongsInHealth(patientID: "me", owner: nil))      // no owner chosen
+        XCTAssertFalse(HealthPolicy.belongsInHealth(patientID: "", owner: ""))
+    }
+
+    func testBlankPatientIsUnassigned() throws {
+        let json = #"{"format":"propaq-healthkit-v1","session":"s","patient":{"id":"  ","name":"X"},"samples":[],"correlations":[]}"#
+        XCTAssertNil(ImportPlan(try PropaqExport.decode(Data(json.utf8))).patient)
+    }
+
+    func testStoreKeepsReassignmentAcrossReExport() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let data = try fixture()
+        let plan = ImportPlan(try PropaqExport.decode(data))
+
+        let store = SessionStore(directory: dir)
+        XCTAssertEqual(store.ingest(data: data, plan: plan), .new)
+        XCTAssertEqual(store.session(plan.session)?.patientID, plan.patient?.id)
+        XCTAssertEqual(store.session(plan.session)?.heartRate, 2)
+        XCTAssertEqual(store.ingest(data: data, plan: plan), .unchanged)
+
+        store.update(plan.session) { $0.patientID = "someone-else"; $0.inHealth = true }
+        var changed = data
+        changed.append(contentsOf: Array("\n".utf8))
+        XCTAssertEqual(store.ingest(data: changed, plan: plan), .updated)
+        XCTAssertEqual(store.session(plan.session)?.patientID, "someone-else")   // assignment kept
+        XCTAssertEqual(store.session(plan.session)?.inHealth, false)              // re-checked against the policy
+
+        // survives a relaunch
+        let reopened = SessionStore(directory: dir)
+        XCTAssertEqual(reopened.session(plan.session)?.patientID, "someone-else")
+        XCTAssertEqual(reopened.patients.map(\.name), ["Test Patient"])
+        XCTAssertNotNil(reopened.rawExport(plan.session))
     }
 }

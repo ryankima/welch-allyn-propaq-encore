@@ -4,8 +4,8 @@ import HealthKit
 /// Turns an ImportPlan into HealthKit samples and saves them.
 ///
 /// Every sample carries HKMetadataKeySyncIdentifier + HKMetadataKeySyncVersion from
-/// the export, so saving the same reading twice updates it instead of duplicating it.
-/// The import ledger normally stops re-saves before they get here; this is the backstop.
+/// the export, so saving the same reading twice updates it instead of duplicating it,
+/// and the PropaqSession metadata key, so a session can be taken out of Health again.
 final class HealthWriter {
     enum Access: Equatable {
         case unavailable      // iPad without Health, or a restricted device
@@ -78,7 +78,9 @@ final class HealthWriter {
 
     // MARK: Writing
 
-    func write(_ plan: ImportPlan, skipping alreadyImported: Set<String>) async -> Outcome {
+    static let sessionKey = "PropaqSession"
+
+    func write(_ plan: ImportPlan) async -> Outcome {
         let device = HKDevice(
             name: plan.device.name ?? "Propaq Encore",
             manufacturer: plan.device.manufacturer ?? "Welch Allyn",
@@ -92,7 +94,7 @@ final class HealthWriter {
                 HKMetadataKeySyncIdentifier: syncIdentifier,
                 HKMetadataKeySyncVersion: NSNumber(value: plan.syncVersion),
                 HKMetadataKeyWasUserEntered: NSNumber(value: false),
-                "PropaqSession": plan.session,
+                Self.sessionKey: plan.session,
             ]
         }
 
@@ -104,13 +106,11 @@ final class HealthWriter {
         var pending: [Pending] = []
         for q in plan.quantities {
             let key = plan.ledgerKey(q.syncIdentifier)
-            guard !alreadyImported.contains(key) else { continue }
             let s = sample(q.kind, q.value, q.start, q.end, metadata(q.syncIdentifier))
             pending.append(Pending(key: key, object: s, category: q.kind == .heartRate ? .heartRate : .oxygenSaturation))
         }
         for bp in plan.bloodPressures {
             let key = plan.ledgerKey(bp.syncIdentifier)
-            guard !alreadyImported.contains(key) else { continue }
             // components get their own derived sync ids so they are deduplicated too
             let sys = sample(.systolic, bp.systolic, bp.start, bp.end, metadata(bp.syncIdentifier + "/systolic"))
             let dia = sample(.diastolic, bp.diastolic, bp.start, bp.end, metadata(bp.syncIdentifier + "/diastolic"))
@@ -151,6 +151,43 @@ final class HealthWriter {
             }
         }
         return outcome
+    }
+
+    /// Removes everything this app saved for a session. HealthKit lets an app delete
+    /// only samples it wrote itself, so nothing else in Health can be touched.
+    /// Returns the number of objects deleted.
+    @discardableResult
+    func deleteSession(_ session: String) async throws -> Int {
+        let predicate = HKQuery.predicateForObjects(withMetadataKey: Self.sessionKey, allowedValues: [session])
+        var deleted = 0
+        // the correlation first, then its components (deleting the correlation may not cascade)
+        do {
+            deleted += try await deleteObjects(of: HKCorrelationType(.bloodPressure), predicate: predicate)
+        } catch {
+            if let stop = Self.fatalReason(error) { throw DeleteError(message: stop) }
+            // some OS versions refuse correlation deletes; the components below still go
+        }
+        for kind in HealthKind.allCases {
+            do {
+                deleted += try await deleteObjects(of: Self.quantityType(kind), predicate: predicate)
+            } catch {
+                throw DeleteError(message: Self.fatalReason(error) ?? error.localizedDescription)
+            }
+        }
+        return deleted
+    }
+
+    private func deleteObjects(of type: HKObjectType, predicate: NSPredicate) async throws -> Int {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Int, Error>) in
+            store.deleteObjects(of: type, predicate: predicate) { _, count, error in
+                if let error { cont.resume(throwing: error) } else { cont.resume(returning: count) }
+            }
+        }
+    }
+
+    struct DeleteError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
     }
 
     private func record(_ p: Pending, in outcome: inout Outcome) {

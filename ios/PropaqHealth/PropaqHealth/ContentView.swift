@@ -3,43 +3,37 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject private var model: SyncModel
+
+    var body: some View {
+        TabView {
+            PatientsView()
+                .tabItem { Label("Patients", systemImage: "person.2") }
+            ReviewView()
+                .tabItem { Label("Review", systemImage: "tray") }
+                .badge(model.reviewQueue.count)
+            SettingsView()
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+    }
+}
+
+// MARK: - Settings tab
+
+struct SettingsView: View {
+    @EnvironmentObject private var model: SyncModel
     @State private var showImporter = false
     @State private var pickingFolder = true
-    @State private var confirmReset = false
 
     var body: some View {
         NavigationStack {
             List {
                 healthSection
+                OwnerSection()
                 ServerSection()
                 folderSection
                 syncSection
-                historySection
             }
-            .navigationTitle("Propaq Health")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button {
-                            pickingFolder = false
-                            showImporter = true
-                        } label: { Label("Import files…", systemImage: "doc.badge.plus") }
-                        if model.hasServer {
-                            Button(role: .destructive) { model.forgetServer() } label: {
-                                Label("Remove server", systemImage: "server.rack")
-                            }
-                        }
-                        if model.hasFolder {
-                            Button(role: .destructive) { model.forgetFolder() } label: {
-                                Label("Forget outbox folder", systemImage: "folder.badge.minus")
-                            }
-                        }
-                        Button(role: .destructive) { confirmReset = true } label: {
-                            Label("Clear import history", systemImage: "arrow.counterclockwise")
-                        }
-                    } label: { Image(systemName: "ellipsis.circle") }
-                }
-            }
+            .navigationTitle("Settings")
             .refreshable { await model.sync(.manual) }
             .fileImporter(
                 isPresented: $showImporter,
@@ -53,25 +47,17 @@ struct ContentView: View {
                     Task { await model.importFiles(urls) }
                 }
             }
-            .confirmationDialog("Clear import history?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Clear", role: .destructive) { model.resetLedger() }
-            } message: {
-                Text("The next sync re-sends every file to Health. Readings already there are updated in place, not duplicated.")
-            }
         }
     }
-
-    // MARK: Sections
 
     @ViewBuilder private var healthSection: some View {
         Section {
             switch model.access {
             case .authorized:
-                Label("Writing heart rate, SpO₂ and blood pressure", systemImage: "heart.fill")
+                Label("Allowed to write heart rate, SpO₂ and blood pressure", systemImage: "heart.fill")
                     .foregroundStyle(.green)
             case .partial:
-                Label("Some types are turned off", systemImage: "heart.slash")
-                    .foregroundStyle(.orange)
+                Label("Some types are turned off", systemImage: "heart.slash").foregroundStyle(.orange)
                 Text("Readings of those types will be refused. Turn them on in Settings › Health › Data Access & Devices › Propaq Health.")
                     .font(.footnote).foregroundStyle(.secondary)
             case .notDetermined:
@@ -87,7 +73,7 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text("Apple Health")
+            Text("Apple Health access")
         }
     }
 
@@ -95,17 +81,21 @@ struct ContentView: View {
         Section {
             if let name = model.folderName {
                 LabeledContent("Folder", value: name)
+                Button("Forget folder", role: .destructive) { model.forgetFolder() }
+            } else {
+                Button {
+                    pickingFolder = true
+                    showImporter = true
+                } label: { Label("Choose folder…", systemImage: "folder") }
             }
             Button {
-                pickingFolder = true
+                pickingFolder = false
                 showImporter = true
-            } label: {
-                Label(model.hasFolder ? "Change folder…" : "Choose outbox folder…", systemImage: "folder")
-            }
+            } label: { Label("Import files…", systemImage: "doc.badge.plus") }
         } header: {
-            Text("Folder (optional)")
+            Text("Folder and files (optional)")
         } footer: {
-            Text("Instead of, or as well as, a server: a folder the PC's health_outbox reaches, e.g. in iCloud Drive or another Files provider.")
+            Text("Instead of, or as well as, a server: a Files folder the PC's health_outbox syncs to, or single export files.")
         }
     }
 
@@ -121,7 +111,6 @@ struct ContentView: View {
                 }
             }
             .disabled(!model.hasSource || model.isSyncing)
-
             if let status = model.status {
                 Text(status).font(.footnote)
             }
@@ -130,18 +119,64 @@ struct ContentView: View {
                     .font(.footnote)
             }
         } footer: {
-            Text("Syncs when the app opens and, when iOS allows it, in the background. iPhone must be unlocked for Health to accept data.")
+            Text("Syncs when the app opens and, when iOS allows, in the background. The iPhone must be unlocked for Health to accept data.")
+        }
+    }
+}
+
+/// Whose phone this is: the only patient whose sessions go to Apple Health.
+private struct OwnerSection: View {
+    @EnvironmentObject private var model: SyncModel
+    @State private var pendingOwner: String??
+
+    var body: some View {
+        Section {
+            if model.patients.isEmpty {
+                Text("Patients appear here after their first session arrives from the PC.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Picker("This phone belongs to", selection: Binding(
+                    get: { model.ownerID ?? "" },
+                    set: { request($0.isEmpty ? nil : $0) }
+                )) {
+                    Text("Nobody (no Health writes)").tag("")
+                    ForEach(model.patients) { Text($0.name).tag($0.id) }
+                }
+            }
+        } header: {
+            Text("Apple Health owner")
+        } footer: {
+            Text("Only this patient's sessions are written to Apple Health. Everyone else's stay in the app, and unassigned sessions wait in Review.")
+        }
+        .confirmationDialog(title, isPresented: Binding(get: { pendingOwner != nil }, set: { if !$0 { pendingOwner = nil } }),
+                            titleVisibility: .visible) {
+            Button("Change owner", role: .destructive) {
+                if let id = pendingOwner { Task { await model.setOwner(id) } }
+                pendingOwner = nil
+            }
+        } message: {
+            Text(message)
         }
     }
 
-    @ViewBuilder private var historySection: some View {
-        if !model.history.isEmpty {
-            Section("Imported") {
-                ForEach(model.history) { entry in
-                    HistoryRow(entry: entry)
-                }
-            }
+    private func request(_ id: String?) {
+        guard id != model.ownerID else { return }
+        if model.sessionsLeavingHealth(ifOwnerBecomes: id) > 0 {
+            pendingOwner = .some(id)
+        } else {
+            Task { await model.setOwner(id) }
         }
+    }
+
+    private var title: String {
+        guard let target = pendingOwner else { return "" }
+        return target == nil ? "Stop writing to Apple Health?" : "Make \(model.patientName(target)) the owner?"
+    }
+
+    private var message: String {
+        guard let target = pendingOwner else { return "" }
+        let n = model.sessionsLeavingHealth(ifOwnerBecomes: target)
+        return "\(n) session\(n == 1 ? "" : "s") of \(model.patientName(model.ownerID)) will be removed from Apple Health. They stay in this app."
     }
 }
 
@@ -162,6 +197,7 @@ private struct ServerSection: View {
                     token = ""
                     editing = true
                 }
+                Button("Remove server", role: .destructive) { model.forgetServer() }
             } else {
                 TextField("https://example.com/propaq", text: $url)
                     .keyboardType(.URL)
@@ -190,36 +226,12 @@ private struct ServerSection: View {
                         Button("Cancel", role: .cancel) { editing = false; error = nil }
                     }
                 }
+                .buttonStyle(.borderless)   // two buttons in one row: keep their taps separate
             }
         } header: {
             Text("Server")
         } footer: {
-            Text("The relay on your server (relay/propaq_relay.py) that Propaq Monitor uploads to. Files are removed from the server once their readings are in Health.")
+            Text("The relay on your server that Propaq Monitor uploads to. Each file is removed from the server once it is stored on this phone.")
         }
-    }
-}
-
-private struct HistoryRow: View {
-    let entry: ImportLedger.Entry
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(entry.session ?? entry.file).font(.subheadline.weight(.semibold))
-            HStack(spacing: 12) {
-                if entry.heartRate > 0 { Label("\(entry.heartRate)", systemImage: "heart") }
-                if entry.oxygenSaturation > 0 { Label("\(entry.oxygenSaturation)", systemImage: "lungs") }
-                if entry.bloodPressure > 0 { Label("\(entry.bloodPressure)", systemImage: "waveform.path.ecg") }
-                if entry.failed > 0 { Label("\(entry.failed)", systemImage: "xmark.octagon").foregroundStyle(.red) }
-                if entry.skipped > 0 { Label("\(entry.skipped)", systemImage: "questionmark.circle").foregroundStyle(.orange) }
-            }
-            .font(.caption)
-            .labelStyle(.titleAndIcon)
-            if let note = entry.note {
-                Text(note).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-            }
-            Text(entry.date, format: .dateTime.month().day().hour().minute())
-                .font(.caption2).foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
     }
 }

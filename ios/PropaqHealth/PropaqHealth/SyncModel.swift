@@ -1,8 +1,14 @@
 import Foundation
 import SwiftUI
 
-/// App state. A sync pulls from every configured source: your server (the relay) and/or
-/// an outbox folder (iCloud Drive or any Files location).
+/// App state.
+///
+/// A sync has two steps:
+/// 1. Ingest: new exports from the server and/or folder are stored on the phone.
+///    Each server copy is deleted once it is stored.
+/// 2. Reconcile: Apple Health is brought in line with HealthPolicy. Sessions of the
+///    phone's owner are written; any other session that is in Health (after a
+///    reassignment or an owner change) is removed from it.
 @MainActor
 final class SyncModel: ObservableObject {
     enum Trigger { case foreground, manual, retry, background }
@@ -13,22 +19,55 @@ final class SyncModel: ObservableObject {
     @Published private(set) var isSyncing = false
     @Published private(set) var status: String?
     @Published private(set) var lastSync: Date?
-    @Published private(set) var history: [ImportLedger.Entry] = []
+
+    @Published private(set) var sessions: [SessionRecord] = []
+    @Published private(set) var patients: [PatientRef] = []
+    @Published private(set) var ownerID: String?
 
     private let writer = HealthWriter()
-    private let ledger = ImportLedger()
+    private let store = SessionStore()
+    private var plans: [String: ImportPlan] = [:]
     private var retriesLeft = 0
 
     init() {
-        history = ledger.history
         serverURL = RelaySettings.client() != nil ? RelaySettings.url : nil
         folderName = OutboxFolder.resolve()?.lastPathComponent
         access = writer.access()
+        refresh()
+    }
+
+    private func refresh() {
+        sessions = store.sessions
+        patients = store.patients
+        ownerID = store.ownerID
     }
 
     var hasServer: Bool { serverURL != nil }
     var hasFolder: Bool { folderName != nil }
     var hasSource: Bool { hasServer || hasFolder }
+    var reviewQueue: [SessionRecord] { sessions.filter { $0.patientID == nil } }
+
+    func patientName(_ id: String?) -> String {
+        guard let id else { return "Unassigned" }
+        return store.patientName(id) ?? "Unknown patient"
+    }
+
+    func sessions(of patientID: String) -> [SessionRecord] {
+        sessions.filter { $0.patientID == patientID }
+    }
+
+    /// The decoded readings of a session, cached.
+    func plan(_ id: String) -> ImportPlan? {
+        if let p = plans[id] { return p }
+        guard let data = store.rawExport(id), let export = try? PropaqExport.decode(data) else { return nil }
+        let p = ImportPlan(export)
+        plans[id] = p
+        return p
+    }
+
+    func belongsInHealth(_ s: SessionRecord) -> Bool {
+        HealthPolicy.belongsInHealth(patientID: s.patientID, owner: ownerID)
+    }
 
     // MARK: Health access
 
@@ -39,6 +78,49 @@ final class SyncModel: ObservableObject {
             status = "Health permission request failed: \(error.localizedDescription)"
         }
         access = writer.access()
+    }
+
+    // MARK: Patients and review
+
+    /// Sessions currently in Health that would be removed if `id` became the owner.
+    func sessionsLeavingHealth(ifOwnerBecomes id: String?) -> Int {
+        sessions.filter { $0.inHealth && !HealthPolicy.belongsInHealth(patientID: $0.patientID, owner: id) }.count
+    }
+
+    func setOwner(_ id: String?) async {
+        store.setOwner(id)
+        refresh()
+        await reconcileNow()
+    }
+
+    func assign(_ sessionID: String, to patientID: String?) async {
+        store.update(sessionID) { $0.patientID = patientID }
+        refresh()
+        await reconcileNow()
+    }
+
+    /// Removes the session from Health (if it is there) and from the app.
+    func discard(_ sessionID: String) async {
+        if let s = store.session(sessionID), s.inHealth {
+            do {
+                try await writer.deleteSession(sessionID)
+            } catch {
+                status = "Couldn't remove it from Health: \(error.localizedDescription). Nothing was deleted."
+                return
+            }
+        }
+        store.delete(sessionID)
+        plans[sessionID] = nil
+        refresh()
+    }
+
+    private func reconcileNow() async {
+        guard !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+        var summary = Summary()
+        await reconcile(into: &summary)
+        status = summary.text(downloading: 0)
     }
 
     // MARK: Sources
@@ -81,25 +163,13 @@ final class SyncModel: ObservableObject {
         folderName = nil
     }
 
-    func resetLedger() {
-        ledger.reset()
-        history = []
-        status = "Import history cleared. Files still on the server or in the folder are offered to Health again; nothing is duplicated."
-    }
-
     // MARK: Sync
 
     func sync(_ trigger: Trigger) async {
-        guard !isSyncing, hasSource else { return }
+        guard !isSyncing else { return }
         access = writer.access()
-        guard access != .unavailable else { status = "Health isn't available on this device."; return }
-        if access == .notDetermined {
-            guard trigger != .background else { return }   // never prompt from the background
-            await requestAccess()
-        }
-        guard access == .authorized || access == .partial else {
-            status = "Allow Health access first (Settings › Health › Data Access & Devices › Propaq Health)."
-            return
+        if access == .notDetermined, trigger != .background {
+            await requestAccess()   // never prompt from the background
         }
 
         isSyncing = true
@@ -107,20 +177,19 @@ final class SyncModel: ObservableObject {
         if trigger != .retry { retriesLeft = 12 }
 
         var summary = Summary()
-        var stopped = false
         if let client = RelaySettings.client() {
-            stopped = await syncServer(client, into: &summary)
+            await ingestServer(client, into: &summary)
         }
         var downloading: [String] = []
-        if !stopped, let folder = OutboxFolder.resolve() {
+        if let folder = OutboxFolder.resolve() {
             let scan = await Task.detached(priority: .userInitiated) { OutboxScanner.scan(folder: folder) }.value
             summary.errors += scan.errors
             downloading = scan.downloading
             for file in scan.files {
-                let r = await importFile(name: file.name, data: file.data, into: &summary)
-                if case .stop = r { break }
+                _ = ingest(name: file.name, data: file.data, into: &summary)
             }
         }
+        await reconcile(into: &summary)
         lastSync = Date()
         status = summary.text(downloading: downloading.count)
 
@@ -134,14 +203,30 @@ final class SyncModel: ObservableObject {
         }
     }
 
-    /// Returns true if importing has to stop (locked phone, access revoked).
-    private func syncServer(_ client: RelayClient, into summary: inout Summary) async -> Bool {
+    /// Files handed to the app directly (Files picker, AirDrop, "Open in").
+    func importFiles(_ urls: [URL]) async {
+        guard !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+        var summary = Summary()
+        for url in urls {
+            let result = await Task.detached(priority: .userInitiated) { OutboxScanner.read(file: url) }.value
+            switch result {
+            case .success(let data): _ = ingest(name: url.lastPathComponent, data: data, into: &summary)
+            case .failure(let e): summary.errors.append("\(url.lastPathComponent): \(e.localizedDescription)")
+            }
+        }
+        await reconcile(into: &summary)
+        status = summary.text(downloading: 0)
+    }
+
+    private func ingestServer(_ client: RelayClient, into summary: inout Summary) async {
         let items: [RelayClient.Item]
         do {
             items = try await client.list()
         } catch {
             summary.errors.append("Server: \(error.localizedDescription)")
-            return false
+            return
         }
         for item in items where Self.isSafeName(item.name) {
             let data: Data
@@ -151,20 +236,15 @@ final class SyncModel: ObservableObject {
                 summary.errors.append("Server: \(item.name): \(error.localizedDescription)")
                 continue
             }
-            let result = await importFile(name: item.name, data: data, into: &summary)
-            switch result {
-            case .complete:
-                // everything is in Health: the server copy has done its job
-                do { try await client.delete(item.name) } catch {
-                    summary.errors.append("Server: couldn't remove \(item.name) (\(error.localizedDescription)); it will be skipped next time.")
-                }
-            case .incomplete:
-                break   // keep it on the server and retry next sync
-            case .stop:
-                return true
+            // Stored on the phone now (or unreadable and reported), so the server copy has done its job.
+            // An unreadable file stays on the server for a newer app version.
+            guard ingest(name: item.name, data: data, into: &summary) else { continue }
+            do {
+                try await client.delete(item.name)
+            } catch {
+                summary.errors.append("Server: couldn't remove \(item.name) (\(error.localizedDescription)).")
             }
         }
-        return false
     }
 
     private static func isSafeName(_ name: String) -> Bool {
@@ -172,86 +252,85 @@ final class SyncModel: ObservableObject {
             && name.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) && $0.isASCII || "._-".unicodeScalars.contains($0) }
     }
 
-    /// Files handed to the app directly (Files picker, AirDrop, "Open in").
-    func importFiles(_ urls: [URL]) async {
-        if access == .notDetermined { await requestAccess() }
-        guard access == .authorized || access == .partial else {
-            status = "Allow Health access first."
-            return
-        }
-        isSyncing = true
-        defer { isSyncing = false }
-        var summary = Summary()
-        files: for url in urls {
-            let result = await Task.detached(priority: .userInitiated) { OutboxScanner.read(file: url) }.value
-            switch result {
-            case .success(let data):
-                let r = await importFile(name: url.lastPathComponent, data: data, into: &summary)
-                if case .stop = r { break files }
-            case .failure(let e):
-                summary.errors.append("\(url.lastPathComponent): \(e.localizedDescription)")
-            }
-        }
-        status = summary.text(downloading: 0)
-    }
-
-    // MARK: Importing one file
-
-    private enum FileResult {
-        /// Every reading in the file is in Health (now or from before).
-        case complete
-        /// Unreadable file, or some readings were refused: keep the file around.
-        case incomplete
-        /// Stop the whole sync (message already added to the summary).
-        case stop
-    }
-
-    private struct Summary {
-        var files = 0
-        var saved = 0
-        var errors: [String] = []
-
-        func text(downloading: Int) -> String {
-            var parts: [String] = []
-            parts.append(saved > 0 ? "Saved \(saved) reading\(saved == 1 ? "" : "s") from \(files) file\(files == 1 ? "" : "s")." : "Up to date.")
-            if downloading > 0 { parts.append("\(downloading) file\(downloading == 1 ? "" : "s") still downloading from iCloud.") }
-            parts += errors
-            return parts.joined(separator: "\n")
-        }
-    }
-
-    private func importFile(name: String, data: Data, into summary: inout Summary) async -> FileResult {
+    /// Stores one export on the phone. Returns false if it couldn't be read.
+    private func ingest(name: String, data: Data, into summary: inout Summary) -> Bool {
         let plan: ImportPlan
         do {
             plan = ImportPlan(try PropaqExport.decode(data))
         } catch {
             summary.errors.append("\(name): \(error.localizedDescription)")
-            return .incomplete
+            return false
         }
-
-        let new = plan.allLedgerKeys.filter { !ledger.keys.contains($0) }
-        guard !new.isEmpty else { return .complete }   // already in Health
-
-        let outcome = await writer.write(plan, skipping: ledger.keys)
-        let entry = ImportLedger.Entry(
-            date: Date(), file: name, session: plan.session,
-            heartRate: outcome.heartRate, oxygenSaturation: outcome.oxygenSaturation, bloodPressure: outcome.bloodPressure,
-            skipped: plan.skipped.count, failed: outcome.failures.count,
-            note: (outcome.failures + plan.skipped).first
-        )
-        ledger.add(keys: outcome.savedKeys, entry: outcome.savedCount > 0 || !outcome.failures.isEmpty ? entry : nil)
-        history = ledger.history
-
-        if outcome.savedCount > 0 { summary.files += 1 }
-        summary.saved += outcome.savedCount
-        if !outcome.failures.isEmpty {
-            summary.errors.append("\(name): \(outcome.failures.count) reading(s) were refused by Health.")
+        switch store.ingest(data: data, plan: plan) {
+        case .new:
+            summary.received += 1
+            if plan.patient == nil { summary.needReview += 1 }
+        case .updated:
+            summary.received += 1
+        case .unchanged:
+            break
         }
-        if let stop = outcome.stoppedEarly {
-            summary.errors.append(stop)
-            return .stop
+        plans[plan.session] = plan
+        refresh()
+        return true
+    }
+
+    /// Makes Health match HealthPolicy for every session.
+    private func reconcile(into summary: inout Summary) async {
+        access = writer.access()
+        let canWrite = access == .authorized || access == .partial
+        for s in store.sessions {
+            let should = belongsInHealth(s)
+            if should && !s.inHealth {
+                guard canWrite else {
+                    summary.errors.append("Allow Health access (Settings › Health › Data Access & Devices › Propaq Health) to save \(patientName(s.patientID))'s readings.")
+                    break
+                }
+                guard let sessionPlan = self.plan(s.id) else { continue }
+                let outcome = await writer.write(sessionPlan)
+                summary.saved += outcome.savedCount
+                store.update(s.id) {
+                    $0.inHealth = outcome.failures.isEmpty && outcome.stoppedEarly == nil
+                    $0.lastError = outcome.stoppedEarly ?? outcome.failures.first
+                }
+                if !outcome.failures.isEmpty {
+                    summary.errors.append("\(s.id): \(outcome.failures.count) reading(s) were refused by Health.")
+                }
+                if let stop = outcome.stoppedEarly {
+                    summary.errors.append(stop)
+                    break
+                }
+            } else if !should && s.inHealth {
+                do {
+                    try await writer.deleteSession(s.id)
+                    summary.removed += 1
+                    store.update(s.id) { $0.inHealth = false; $0.lastError = nil }
+                } catch {
+                    store.update(s.id) { $0.lastError = "Couldn't remove from Health: \(error.localizedDescription)" }
+                    summary.errors.append("\(s.id): couldn't remove from Health (\(error.localizedDescription)).")
+                    break
+                }
+            }
         }
-        // skipped (invalid) records never become valid, so they don't hold the file back
-        return outcome.failures.isEmpty ? .complete : .incomplete
+        refresh()
+    }
+
+    private struct Summary {
+        var received = 0
+        var needReview = 0
+        var saved = 0
+        var removed = 0
+        var errors: [String] = []
+
+        func text(downloading: Int) -> String {
+            var parts: [String] = []
+            if received > 0 { parts.append("Received \(received) session\(received == 1 ? "" : "s").") }
+            if needReview > 0 { parts.append("\(needReview) need\(needReview == 1 ? "s" : "") a patient (see Review).") }
+            if saved > 0 { parts.append("Saved \(saved) reading\(saved == 1 ? "" : "s") to Health.") }
+            if removed > 0 { parts.append("Removed \(removed) session\(removed == 1 ? "" : "s") from Health.") }
+            if downloading > 0 { parts.append("\(downloading) file\(downloading == 1 ? "" : "s") still downloading from iCloud.") }
+            if parts.isEmpty && errors.isEmpty { parts.append("Up to date.") }
+            return (parts + errors).joined(separator: "\n")
+        }
     }
 }

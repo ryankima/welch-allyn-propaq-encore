@@ -26,6 +26,10 @@
     "HKMetadataKeyWasUserEntered": false,
     "sync_version": 1
   },
+  "patient": {
+    "id": "3f1c2a9e-5b7d-4e2a-9c1b-0d8e6f4a2b17",
+    "name": "Test Patient"
+  },
   "samples": [
     {
       "count": 2,

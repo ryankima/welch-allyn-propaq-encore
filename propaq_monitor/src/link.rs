@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use chrono::{DateTime, Local};
 
 use crate::protocol::{self as p, FrameParser, PASS_HZ};
+use crate::patients::Patient;
 use crate::store::Recorder;
 
 /// Seconds of waveform kept in memory per channel.
@@ -25,7 +26,8 @@ pub enum LinkState {
 pub enum Cmd {
     Connect(String),
     Disconnect,
-    StartRecording,
+    /// Start recording for this patient (None = unassigned).
+    StartRecording(Option<Patient>),
     StopRecording,
 }
 
@@ -72,6 +74,8 @@ pub struct Live {
     pub nibp: Vec<NibpReading>,
     pub stats: Stats,
     pub recording: Option<std::path::PathBuf>,
+    /// patient of the recording in progress
+    pub recording_patient: Option<Patient>,
     pub messages: VecDeque<String>,
 }
 
@@ -86,6 +90,7 @@ impl Default for Live {
             nibp: Vec::new(),
             stats: Stats::default(),
             recording: None,
+            recording_patient: None,
             messages: VecDeque::new(),
         }
     }
@@ -138,6 +143,7 @@ struct Worker {
     last_seq: Option<u8>,
     recorder: Option<Recorder>,
     want_recording: bool,
+    record_patient: Option<Patient>,
     last_nibp_status: u8,
 }
 
@@ -159,6 +165,7 @@ impl Worker {
             last_seq: None,
             recorder: None,
             want_recording: false,
+            record_patient: None,
             last_nibp_status: 0,
         }
     }
@@ -286,7 +293,10 @@ impl Worker {
                 self.close();
                 self.set_state(LinkState::Disconnected);
             }
-            Cmd::StartRecording => {
+            Cmd::StartRecording(patient) => {
+                if self.recorder.is_none() {
+                    self.record_patient = patient;
+                }
                 self.want_recording = true;
                 self.start_recording();
             }
@@ -301,11 +311,13 @@ impl Worker {
         if self.recorder.is_some() {
             return;
         }
-        match Recorder::create(&self.port_name) {
+        match Recorder::create(&self.port_name, self.record_patient.as_ref()) {
             Ok(r) => {
                 let mut l = self.live.lock().unwrap();
-                l.note(format!("recording to {}", r.dir.display()));
+                let who = self.record_patient.as_ref().map_or("unassigned".to_string(), |p| p.name.clone());
+                l.note(format!("recording ({who}) to {}", r.dir.display()));
                 l.recording = Some(r.dir.clone());
+                l.recording_patient = self.record_patient.clone();
                 self.recorder = Some(r);
             }
             Err(e) => self.live.lock().unwrap().note(format!("recording failed: {e}")),
@@ -319,6 +331,7 @@ impl Worker {
             let res = r.finish();
             let mut l = self.live.lock().unwrap();
             l.recording = None;
+            l.recording_patient = None;
             match res {
                 Ok(()) => l.note(format!("saved {}", dir.display())),
                 Err(e) => l.note(format!("saving failed: {e}")),

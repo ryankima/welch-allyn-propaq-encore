@@ -36,6 +36,25 @@ enum HealthKind: String, CaseIterable {
 
 let bloodPressureCorrelationType = "HKCorrelationTypeIdentifierBloodPressure"
 
+// MARK: - Patients
+
+/// Who a session belongs to, as set in Propaq Monitor on the PC. The id is stable
+/// across renames and is what the app matches on.
+struct PatientRef: Codable, Hashable, Identifiable {
+    var id: String
+    var name: String
+}
+
+/// The one rule that keeps other people's readings out of your Health data:
+/// a session goes to Apple Health only if it is assigned to the patient who owns this phone.
+/// Unassigned sessions and other patients' sessions are kept in the app only.
+enum HealthPolicy {
+    static func belongsInHealth(patientID: String?, owner: String?) -> Bool {
+        guard let patientID, let owner, !owner.isEmpty else { return false }
+        return patientID == owner
+    }
+}
+
 // MARK: - File format
 
 struct PropaqExport: Decodable {
@@ -45,6 +64,11 @@ struct PropaqExport: Decodable {
         var name: String?
         var manufacturer: String?
         var model: String?
+    }
+
+    struct Patient: Decodable {
+        var id: String?
+        var name: String?
     }
 
     struct Metadata: Decodable {
@@ -79,6 +103,8 @@ struct PropaqExport: Decodable {
     var format: String
     var session: String
     var sourceDevice: SourceDevice?
+    /// null/absent for sessions recorded without a patient (or by older PC versions)
+    var patient: Patient?
     var metadata: Metadata?
     var samples: [Sample]?
     var correlations: [Correlation]?
@@ -135,6 +161,7 @@ struct ImportPlan {
     var session: String
     var syncVersion: Int
     var device: PropaqExport.SourceDevice
+    var patient: PatientRef?
     var quantities: [PlannedQuantity] = []
     var bloodPressures: [PlannedBloodPressure] = []
     /// Records that were left out, with the reason.
@@ -150,6 +177,13 @@ struct ImportPlan {
 
     var isEmpty: Bool { quantities.isEmpty && bloodPressures.isEmpty }
 
+    /// First and last reading time, for listing and charting.
+    var span: ClosedRange<Date>? {
+        let times = quantities.flatMap { [$0.start, $0.end] } + bloodPressures.flatMap { [$0.start, $0.end] }
+        guard let lo = times.min(), let hi = times.max() else { return nil }
+        return lo...hi
+    }
+
     init(session: String, syncVersion: Int, device: PropaqExport.SourceDevice) {
         self.session = session
         self.syncVersion = syncVersion
@@ -162,6 +196,10 @@ struct ImportPlan {
             syncVersion: max(1, export.metadata?.syncVersion ?? 1),
             device: export.sourceDevice ?? .init(name: "Propaq Encore", manufacturer: "Welch Allyn", model: "Propaq Encore")
         )
+        if let id = export.patient?.id?.trimmingCharacters(in: .whitespaces), !id.isEmpty {
+            let name = export.patient?.name?.trimmingCharacters(in: .whitespaces) ?? ""
+            patient = PatientRef(id: id, name: name.isEmpty ? "Unnamed" : name)
+        }
 
         for s in export.samples ?? [] {
             let label = "\(shortName(s.type)) \(s.start)"

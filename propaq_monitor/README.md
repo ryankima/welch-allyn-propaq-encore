@@ -37,6 +37,14 @@ is shown. Every new NIBP result is added to the session history.
   (`request_repaint_after` repainted continuously, ~1500 fps / 140% CPU, so it is not used.)
 * Release build with thin LTO: one 6 MB exe, no runtime dependencies.
 
+## Patients
+
+Choose the patient in the top bar before pressing **● Record**. **Patients…** adds, renames and removes them; they're stored in
+`Documents\PropaqMonitor\patients.json`. The patient is fixed for the whole recording and saved in the session's
+`meta.json` and its Health export. The iPhone app writes to Apple Health only the sessions of the patient set as the
+phone's owner. *Unassigned* sessions wait for review on the phone. A patient's id never changes when you rename them,
+so renaming is safe.
+
 ## Recording
 
 **● Record** writes `Documents\PropaqMonitor\sessions\<date_time>\`:
