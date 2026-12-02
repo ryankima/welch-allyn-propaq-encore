@@ -14,7 +14,19 @@ propaq_monitor (PC) ──PUT──▶ https://your.domain/propaq ◀──GET, 
 * Listens on `127.0.0.1:8787` only. Your existing nginx or Caddy provides HTTPS. The iPhone requires HTTPS, and
   this is health data, so don't expose it over plain HTTP.
 
-## Install (Debian/Ubuntu-style VPS)
+## Install
+
+On the server (Raspberry Pi OS, Debian, Ubuntu), from a checkout of this repo:
+
+```sh
+cd relay && sudo ./install.sh your.domain
+```
+
+It installs and starts the service, generates the token, and checks that the relay answers locally.
+It then prints the block to paste into the web server it finds (Caddy, nginx or Apache).
+Finally it prints the exact `relay.json` for the PC and the values for the iPhone. Re-running it keeps the token.
+
+### By hand
 
 ```sh
 # as root

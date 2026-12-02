@@ -13,7 +13,6 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/var/lib/propaq-relay
 StateDirectory=propaq-relay
 StateDirectoryMode=0700
 
