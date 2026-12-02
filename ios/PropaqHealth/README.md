@@ -88,11 +88,12 @@ Options, best first:
    cp scripts/local.env.example scripts/local.env     # fill in the phone ID and bundle ID
    xcrun devicectl list devices                       # shows the phone's identifier
    ./scripts/reinstall.sh                             # renew now (works over cable or Wi-Fi)
-   ./scripts/schedule-reinstall.sh                    # renew every 5 days automatically
+   ./scripts/schedule-reinstall.sh                    # renew nightly at 03:30 automatically
    ```
    For cable-free renewals, enable *Connect via network* for the phone in Xcode › Window › Devices and Simulators.
-   The Mac must be awake with the phone on the same Wi-Fi at some point in each 5-day window. The log is in
-   `~/Library/Logs/PropaqHealth-reinstall.log`. Do the first install from Xcode (above) so the phone is registered.
+   Any one success per 7 days keeps the app valid. The Mac must be awake at 03:30 (or it catches up on wake):
+   `sudo pmset repeat wakeorpoweron MTWRFSU 03:25:00` wakes it, with the lid open and power connected. Leave the phone
+   on its charger on the same Wi-Fi. The log is in `~/Library/Logs/PropaqHealth-reinstall.log`. Do the first install from Xcode (above) so the phone is registered.
 3. Third-party sideloaders (AltStore / SideStore) can refresh free-account apps on a schedule. They're not covered here.
 
 Free accounts are also limited to 3 sideloaded apps per device and a few new bundle IDs per week. Neither matters here.

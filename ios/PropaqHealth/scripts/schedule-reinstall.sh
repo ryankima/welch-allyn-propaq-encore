@@ -1,7 +1,9 @@
 #!/bin/bash
-# Runs reinstall.sh automatically every 5 days (and at login if a run was missed),
-# so a free-Apple-ID install never expires. The Mac must be awake and the iPhone
-# reachable (cable, or same Wi-Fi with "Connect via network" on).
+# Runs reinstall.sh every night at 03:30, so a free-Apple-ID install (valid 7 days)
+# gets about 6 chances a week to renew. launchd runs a missed night once when the Mac wakes.
+# The Mac must be awake and the iPhone reachable (cable, or same Wi-Fi with
+# "Connect via network" on). To have the Mac wake itself for it (lid open, on power):
+#   sudo pmset repeat wakeorpoweron MTWRFSU 03:25:00
 #
 #   ./scripts/schedule-reinstall.sh            install the schedule
 #   ./scripts/schedule-reinstall.sh --remove   remove it
@@ -23,7 +25,7 @@ cat > "$PLIST" <<PL
 <dict>
     <key>Label</key><string>$LABEL</string>
     <key>ProgramArguments</key><array><string>/bin/bash</string><string>$SCRIPT</string></array>
-    <key>StartInterval</key><integer>432000</integer>
+    <key>StartCalendarInterval</key><dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>30</integer></dict>
     <key>RunAtLoad</key><true/>
     <key>StandardOutPath</key><string>$HOME/Library/Logs/PropaqHealth-reinstall.log</string>
     <key>StandardErrorPath</key><string>$HOME/Library/Logs/PropaqHealth-reinstall.log</string>
@@ -31,4 +33,4 @@ cat > "$PLIST" <<PL
 </plist>
 PL
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "scheduled every 5 days; first run now. Log: ~/Library/Logs/PropaqHealth-reinstall.log"
+echo "scheduled nightly at 03:30; first run now. Log: ~/Library/Logs/PropaqHealth-reinstall.log"
