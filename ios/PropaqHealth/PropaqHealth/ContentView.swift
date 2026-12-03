@@ -58,7 +58,7 @@ struct SettingsView: View {
                     .foregroundStyle(.green)
             case .partial:
                 Label("Some types are turned off", systemImage: "heart.slash").foregroundStyle(.orange)
-                Text("Readings of those types will be refused. Turn them on in Settings › Health › Data Access & Devices › Propaq Health.")
+                Text("Readings of those types aren't saved until you turn them on in Settings › Health › Data Access & Devices › Propaq Health.")
                     .font(.footnote).foregroundStyle(.secondary)
             case .notDetermined:
                 Button {

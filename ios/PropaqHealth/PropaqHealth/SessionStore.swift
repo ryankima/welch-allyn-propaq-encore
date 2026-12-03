@@ -14,6 +14,12 @@ struct SessionRecord: Codable, Identifiable {
     /// stopped partway (phone locked, crash) or a re-export still counts as "may have readings in
     /// Health" and is removed if the session stops belonging there. Optional so older index files decode.
     var mayBeInHealth: Bool?
+    /// Reading categories (HealthWriter.Category raw values) that may have been written to
+    /// Health. Removal only touches these, so a type the user never allowed doesn't block it.
+    var healthCategories: [String]?
+    /// Set when some readings were left out because their type was turned off in Health: the
+    /// allowed categories at that time. A different set later means a write is retried.
+    var writtenWithAccess: String?
     var importedAt: Date
     var start: Date?
     var end: Date?

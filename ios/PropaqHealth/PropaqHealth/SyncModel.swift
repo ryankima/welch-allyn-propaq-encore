@@ -107,7 +107,7 @@ final class SyncModel: ObservableObject {
         defer { isSyncing = false }
         if let s = store.session(sessionID), s.hasHealthData {
             do {
-                try await writer.deleteSession(sessionID)
+                try await writer.deleteSession(sessionID, categories: Self.categories(s))
             } catch {
                 status = "Couldn't remove it from Health: \(error.localizedDescription). Nothing was deleted."
                 return
@@ -291,24 +291,36 @@ final class SyncModel: ObservableObject {
     private func reconcile(into summary: inout Summary) async {
         access = writer.access()
         let canWrite = access == .authorized || access == .partial
+        let allowed = writer.allowedCategories()
+        let signature = allowed.map(\.rawValue).sorted().joined(separator: ",")
+        var leftOut = false
         for listed in store.sessions {
             // re-read: an earlier await may have let the user reassign or delete it
             guard let s = store.session(listed.id) else { continue }
             let should = belongsInHealth(s)
-            if should && !s.inHealth {
+            // written, but with some types turned off: try again once access is different
+            let accessChanged = s.writtenWithAccess.map { $0 != signature } ?? false
+            if should && (!s.inHealth || accessChanged) {
                 guard canWrite else {
                     summary.errors.append("Allow Health access (Settings › Health › Data Access & Devices › Propaq Health) to save \(patientName(s.patientID))'s readings.")
                     break
                 }
                 guard let sessionPlan = self.plan(s.id) else { continue }
                 // recorded before writing, so a write that stops partway is still removable
-                store.update(s.id) { $0.mayBeInHealth = true }
-                let outcome = await writer.write(sessionPlan)
-                summary.saved += outcome.savedCount
+                let writing = HealthWriter.categories(in: sessionPlan).intersection(allowed).map(\.rawValue)
                 store.update(s.id) {
-                    $0.inHealth = outcome.failures.isEmpty && outcome.stoppedEarly == nil
-                    $0.lastError = outcome.stoppedEarly ?? outcome.failures.first
+                    $0.mayBeInHealth = true
+                    $0.healthCategories = Array(Set(($0.healthCategories ?? []) + writing)).sorted()
                 }
+                let outcome = await writer.write(sessionPlan, allowed: allowed)
+                summary.saved += outcome.savedCount
+                let complete = outcome.failures.isEmpty && outcome.stoppedEarly == nil
+                store.update(s.id) {
+                    $0.inHealth = complete
+                    $0.writtenWithAccess = complete && !outcome.notAllowed.isEmpty ? signature : nil
+                    $0.lastError = outcome.stoppedEarly ?? outcome.failures.first ?? outcome.notAllowedText
+                }
+                if !outcome.notAllowed.isEmpty { leftOut = true }
                 if !outcome.failures.isEmpty {
                     summary.errors.append("\(s.id): \(outcome.failures.count) reading(s) were refused by Health.")
                 }
@@ -318,17 +330,29 @@ final class SyncModel: ObservableObject {
                 }
             } else if !should && s.hasHealthData {
                 do {
-                    try await writer.deleteSession(s.id)
+                    try await writer.deleteSession(s.id, categories: Self.categories(s))
                     summary.removed += 1
-                    store.update(s.id) { $0.inHealth = false; $0.mayBeInHealth = nil; $0.lastError = nil }
+                    store.update(s.id) {
+                        $0.inHealth = false; $0.mayBeInHealth = nil
+                        $0.healthCategories = nil; $0.writtenWithAccess = nil; $0.lastError = nil
+                    }
                 } catch {
                     store.update(s.id) { $0.lastError = "Couldn't remove from Health: \(error.localizedDescription)" }
                     summary.errors.append("\(s.id): couldn't remove from Health (\(error.localizedDescription)).")
-                    break
+                    // a type turned off only blocks this session; a locked phone blocks them all
+                    if (error as? HealthWriter.DeleteError)?.stopsAll ?? true { break }
                 }
             }
         }
+        if leftOut {
+            summary.errors.append("Some readings weren't saved because their type is turned off in Settings › Health › Data Access & Devices › Propaq Health. They're saved once you turn it on.")
+        }
         refresh()
+    }
+
+    /// The categories of a session that may be in Health (nil: unknown, so all).
+    private static func categories(_ s: SessionRecord) -> Set<HealthWriter.Category>? {
+        s.healthCategories.map { Set($0.compactMap(HealthWriter.Category.init(rawValue:))) }
     }
 
     private struct Summary {
