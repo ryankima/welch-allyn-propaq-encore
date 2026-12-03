@@ -260,7 +260,7 @@ struct SessionDetailView: View {
     /// Moving data out of Health asks first; everything else applies at once.
     private func request(_ s: SessionRecord, _ patientID: String?) {
         guard patientID != s.patientID else { return }
-        let leavesHealth = s.inHealth && !HealthPolicy.belongsInHealth(patientID: patientID, owner: model.ownerID)
+        let leavesHealth = s.hasHealthData && !HealthPolicy.belongsInHealth(patientID: patientID, owner: model.ownerID)
         if leavesHealth {
             pendingPatient = .some(patientID)
         } else {

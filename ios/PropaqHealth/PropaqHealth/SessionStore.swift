@@ -10,6 +10,10 @@ struct SessionRecord: Codable, Identifiable {
     var patientID: String?
     /// Whether its readings are currently saved in Apple Health.
     var inHealth = false
+    /// Set before any write to Health and cleared only once a removal succeeds, so a write that
+    /// stopped partway (phone locked, crash) or a re-export still counts as "may have readings in
+    /// Health" and is removed if the session stops belonging there. Optional so older index files decode.
+    var mayBeInHealth: Bool?
     var importedAt: Date
     var start: Date?
     var end: Date?
@@ -21,6 +25,9 @@ struct SessionRecord: Codable, Identifiable {
     var lastError: String?
 
     var readingCount: Int { heartRate + oxygenSaturation + bloodPressure }
+
+    /// Some or all of its readings may be in Apple Health and must be removed if it leaves the owner.
+    var hasHealthData: Bool { inHealth || mayBeInHealth == true }
 }
 
 /// Every session the app has received, kept on the phone so it can be charted, reviewed and
@@ -103,7 +110,9 @@ final class SessionStore {
         record.oxygenSaturation = plan.quantities.filter { $0.kind == .oxygenSaturation }.count
         record.bloodPressure = plan.bloodPressures.count
         record.skipped = plan.skipped.count
-        // HealthKit's sync identifiers make the re-write update in place.
+        // HealthKit's sync identifiers make the re-write update in place. Whatever is
+        // already in Health stays tracked, so it is still removed if the session isn't the owner's.
+        if record.inHealth { record.mayBeInHealth = true }
         record.inHealth = false
         record.lastError = nil
 

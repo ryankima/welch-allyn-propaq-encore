@@ -84,7 +84,7 @@ final class SyncModel: ObservableObject {
 
     /// Sessions currently in Health that would be removed if `id` became the owner.
     func sessionsLeavingHealth(ifOwnerBecomes id: String?) -> Int {
-        sessions.filter { $0.inHealth && !HealthPolicy.belongsInHealth(patientID: $0.patientID, owner: id) }.count
+        sessions.filter { $0.hasHealthData && !HealthPolicy.belongsInHealth(patientID: $0.patientID, owner: id) }.count
     }
 
     func setOwner(_ id: String?) async {
@@ -101,7 +101,11 @@ final class SyncModel: ObservableObject {
 
     /// Removes the session from Health (if it is there) and from the app.
     func discard(_ sessionID: String) async {
-        if let s = store.session(sessionID), s.inHealth {
+        // never while a sync might be writing this session to Health
+        await waitUntilIdle()
+        isSyncing = true
+        defer { isSyncing = false }
+        if let s = store.session(sessionID), s.hasHealthData {
             do {
                 try await writer.deleteSession(sessionID)
             } catch {
@@ -114,8 +118,16 @@ final class SyncModel: ObservableObject {
         refresh()
     }
 
+    /// Waits for a running sync to finish. Skipping instead would leave a reassignment or
+    /// owner change unapplied to Health until the next sync.
+    private func waitUntilIdle() async {
+        while isSyncing {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
     private func reconcileNow() async {
-        guard !isSyncing else { return }
+        await waitUntilIdle()
         isSyncing = true
         defer { isSyncing = false }
         var summary = Summary()
@@ -279,7 +291,9 @@ final class SyncModel: ObservableObject {
     private func reconcile(into summary: inout Summary) async {
         access = writer.access()
         let canWrite = access == .authorized || access == .partial
-        for s in store.sessions {
+        for listed in store.sessions {
+            // re-read: an earlier await may have let the user reassign or delete it
+            guard let s = store.session(listed.id) else { continue }
             let should = belongsInHealth(s)
             if should && !s.inHealth {
                 guard canWrite else {
@@ -287,6 +301,8 @@ final class SyncModel: ObservableObject {
                     break
                 }
                 guard let sessionPlan = self.plan(s.id) else { continue }
+                // recorded before writing, so a write that stops partway is still removable
+                store.update(s.id) { $0.mayBeInHealth = true }
                 let outcome = await writer.write(sessionPlan)
                 summary.saved += outcome.savedCount
                 store.update(s.id) {
@@ -300,11 +316,11 @@ final class SyncModel: ObservableObject {
                     summary.errors.append(stop)
                     break
                 }
-            } else if !should && s.inHealth {
+            } else if !should && s.hasHealthData {
                 do {
                     try await writer.deleteSession(s.id)
                     summary.removed += 1
-                    store.update(s.id) { $0.inHealth = false; $0.lastError = nil }
+                    store.update(s.id) { $0.inHealth = false; $0.mayBeInHealth = nil; $0.lastError = nil }
                 } catch {
                     store.update(s.id) { $0.lastError = "Couldn't remove from Health: \(error.localizedDescription)" }
                     summary.errors.append("\(s.id): couldn't remove from Health (\(error.localizedDescription)).")

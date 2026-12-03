@@ -118,6 +118,7 @@ final class ExportModelTests: XCTestCase {
         XCTAssertEqual(store.ingest(data: changed, plan: plan), .updated)
         XCTAssertEqual(store.session(plan.session)?.patientID, "someone-else")   // assignment kept
         XCTAssertEqual(store.session(plan.session)?.inHealth, false)              // re-checked against the policy
+        XCTAssertEqual(store.session(plan.session)?.hasHealthData, true)          // ...but still removed from Health
 
         // survives a relaunch
         let reopened = SessionStore(directory: dir)
